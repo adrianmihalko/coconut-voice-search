@@ -6,6 +6,10 @@
 
 > This is an online, multi-language variant of [Local Voice](https://github.com/privatevoice/local-voice). The original recognizes English on the TV itself and sends nothing anywhere.
 
+![The setup screen: status and settings on the left, the API key with a QR code on the right, and a box to try it at the bottom](docs/setup.png)
+
+*The setup screen on a TV set to Hungarian. The key and address are examples.*
+
 ## Why this exists
 
 I hated the Google Assistant microphone button on my remote. It never did the one thing I wanted it for: dictating into the search box of the app I was already in.
