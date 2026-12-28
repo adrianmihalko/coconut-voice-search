@@ -48,21 +48,17 @@ Without a key or an internet connection, voice search doesn't work; Coconut Voic
 
 ## Install
 
-> The Downloader codes and release links below are the **original English version**. For this variant, [build it from source](#build-from-source) and copy the setup APK to the TV, then continue from step 4.
+### Option A — on the TV
 
-### Option A — on the TV (no computer)
+There is no ready-made download yet, so the first step needs a computer.
 
-1. Install **Downloader** (by AFTVnews) from the Play Store.
-2. Allow it to install apps: `Settings > Apps > Security & restrictions > Unknown sources > Downloader`.
-3. In Downloader, enter the code or link for your box, install it, and choose **Open** (these always point to the newest version):
-   - 32-bit (onn 4K / 4K Plus, most budget boxes): code **2007902**, or
-     `github.com/privatevoice/local-voice/releases/latest/download/local-voice-armeabi-v7a.apk`
-   - 64-bit (e.g. NVIDIA Shield):
-     `github.com/privatevoice/local-voice/releases/latest/download/local-voice-arm64-v8a.apk`
-4. That opens **Coconut Voice Search Setup** (if you see a mic checklist instead, you installed the bare app — see [Troubleshooting](#troubleshooting)). Follow it:
+1. [Build it from source](#build-from-source). One file works on every box: `installer/build/outputs/apk/release/installer-release.apk`.
+2. Copy that file to the TV, for example on a USB stick, and open it there with a file manager.
+3. If Android asks, allow the file manager to install apps: `Settings > Apps > Security & restrictions > Unknown sources`.
+4. That opens **Coconut Voice Search Setup** (if you see a list starting with Microphone instead, you installed the bare app — see [Troubleshooting](#troubleshooting)). Follow it:
    1. **Allow installing** — turn on *Coconut Voice Search Setup* in the screen that opens, then go back.
-   2. **Install Coconut Voice Search** and confirm. (Already installed Coconut Voice Search straight from Downloader before? It offers **Remove old copy** first.)
-   3. **Open Coconut Voice Search.** Downloader may offer to delete the downloaded file; that's fine. You can also uninstall Coconut Voice Search Setup now.
+   2. **Install Coconut Voice Search** and confirm. (Already installed the bare app from a file before? It offers **Remove old copy** first.)
+   3. **Open Coconut Voice Search.** You can uninstall Coconut Voice Search Setup now.
 5. In **Coconut Voice Search**, follow the checklist:
    1. Select **Microphone** and allow it.
    2. Select **Accessibility**, scroll **all the way to the bottom** of the list, select *Coconut Voice Search* and turn it on.
@@ -70,7 +66,7 @@ Without a key or an internet connection, voice search doesn't work; Coconut Voic
    4. Only if pressing the mic button does nothing: choose **Mic button** and press it.
 6. Select the **Try it** box, press the remote's mic button, and speak.
 
-**Updating:** enter the same code or link in Downloader to get the newest Setup, open it and press **Reinstall / update**. Your settings are kept. Don't install a new version by any other route, or Android blocks the accessibility service again.
+**Updating:** build the newest version, install its Setup file the same way, open it and press **Reinstall / update**. Your settings are kept. Don't install a new version by any other route, or Android blocks the accessibility service again.
 
 ### Option B — with adb (one command)
 
@@ -84,7 +80,7 @@ This installs the bare app (built from source, see below), allows the mic, turns
 
 ## Why is there a setup app?
 
-Since Android 13, Android puts **"restricted settings"** on any app that's installed by opening a downloaded APK file — which is exactly what Downloader does. A restricted app can't turn on an accessibility service, and Coconut Voice Search needs one: it's how the app hears the remote's mic button and types into the search box.
+Since Android 13, Android puts **"restricted settings"** on any app that's installed by opening a downloaded APK file — such as from a file manager or Downloader. A restricted app can't turn on an accessibility service, and Coconut Voice Search needs one: it's how the app hears the remote's mic button and types into the search box.
 
 On a phone you'd see a "Restricted setting" message and could lift it under the app's ⋮ menu. **Android TV has neither.** The accessibility switch turns on, Android asks "Use Coconut Voice Search?", and then the switch quietly flips back off. There's no message and no setting to fix it without a computer.
 
@@ -96,8 +92,8 @@ Apps installed *by another app* through Android's installer API — the way app 
 
 ## Troubleshooting
 
-- **The accessibility switch turns on, then flips back off by itself.** This copy of Coconut Voice Search was installed straight from a download (see [above](#why-is-there-a-setup-app)). Install **Coconut Voice Search Setup** with Downloader, open it and choose **Remove old copy**, then **Install Coconut Voice Search**.
-- **Downloader opened Coconut Voice Search, not Coconut Voice Search Setup.** That's a download from before v0.1.3. Delete it in Downloader's **Files** tab and enter the code or link again.
+- **The accessibility switch turns on, then flips back off by itself.** This copy of Coconut Voice Search was installed straight from a file (see [above](#why-is-there-a-setup-app)). Install **Coconut Voice Search Setup**, open it and choose **Remove old copy**, then **Install Coconut Voice Search**.
+- **A list with Microphone and Accessibility opened instead of Setup.** You installed the bare app, `app-release.apk`. Install `installer-release.apk` instead.
 - **I can't find Coconut Voice Search in accessibility settings.** Scroll all the way to the bottom of the list.
 - **Pressing the mic button opens Google Assistant.** See [below](#if-the-mic-button-opens-google-assistant).
 - **Pressing the mic button does nothing.** In Coconut Voice Search, choose **Mic button** and press it. If no button is detected, your remote's button doesn't reach apps (see [Compatibility](#compatibility)).

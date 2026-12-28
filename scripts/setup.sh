@@ -1,7 +1,7 @@
 #!/bin/sh
 # One-command setup over adb. Installs Coconut Voice Search and turns on everything it needs.
 #
-#   ./scripts/setup.sh [path/to/local-voice.apk]
+#   ./scripts/setup.sh [path/to/app-release.apk]
 #
 # With no APK path it only configures an already-installed app.
 # Requires adb connected to the TV (Developer options > USB or Wireless debugging).
