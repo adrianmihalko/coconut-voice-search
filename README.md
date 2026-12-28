@@ -2,13 +2,20 @@
 
 # Coconut Voice Search
 
-**Voice search in your language for Android TV / Google TV.** Press the mic button on your remote, say what you want, and the words are typed into the search box on screen — Nuvio, Spotify, SmartTube, the Play Store, anything with a text field. Speech is recognized **online by [ElevenLabs](https://elevenlabs.io/speech-to-text) Scribe v3**, with your own API key.
+**Voice search in your language for Android TV / Google TV.** Press the mic button on your remote, say what you want, and the words are typed into the search box on screen. It works in most apps with a text field, searches YouTube in TizenTube, and opens apps by name from the home screen. Speech is recognized **online by [ElevenLabs](https://elevenlabs.io/speech-to-text) Scribe v3**, with your own API key.
 
 > This is an online, multi-language variant of [Local Voice](https://github.com/privatevoice/local-voice). The original recognizes English on the TV itself and sends nothing anywhere.
 
 ![The setup screen: status and settings on the left, the API key with a QR code on the right, and a box to try it at the bottom](docs/setup.png)
 
 *The setup screen on a TV set to Hungarian. The key and address are examples.*
+
+## Quick start
+
+1. In **Downloader** on the TV, enter the code **7947918**, then install and open the file.
+2. Follow the steps on the TV ([details](#install)).
+3. Scan the QR code with your phone and paste a free [ElevenLabs API key](#api-key).
+4. Open any app's search, press the mic button and speak.
 
 ## Why this exists
 
@@ -21,12 +28,14 @@ This app fixes that. With a free ElevenLabs API key, the button on the remote be
 ## What it does
 
 - **Remote mic button → text box.** Press the mic button (no need to hold it), speak, and when you stop talking (or press the button again) the text appears in whatever search box is on screen and the search is submitted.
-- **Works in TizenTube too.** YouTube on TV has no text box other apps can type into, so Coconut Voice Search opens the search results there directly.
-- **Opens apps from the home screen.** Press the mic button there and say an app's name. Under **Open instead** you can have a name open a different app, such as TizenTube for "YouTube".
+- **Jumps to the search box.** It is selected as soon as you press the button, even if you had scrolled far down the page.
+- **Works in TizenTube too.** YouTube on TV has no text box other apps can type into, so Coconut Voice Search opens the search results there directly, from any screen.
+- **Opens apps from the home screen.** Press the mic button there and say an app's name; it doesn't have to be exact. Any installed app works, including ones you add later. Under **Open instead** you can have a name open a different app, such as TizenTube for "YouTube".
 - **35 languages, several at once.** It expects the TV's own language unless you choose another one under **Language you speak**. Under **Also understand**, tick any others you use; English is ticked to begin with.
 - **English and Hungarian screens.** The app follows the TV's language; others see English.
 - **Light.** No speech model runs on the TV, only a simple loudness check that notices when you stop talking. The app has no native libraries.
-- **Sends audio only when you press the mic button.** That recording goes to ElevenLabs; nothing else does. No router changes or open ports are needed.
+- **Sends audio only when you press the mic button.** That recording goes to ElevenLabs; nothing else does. Nothing has to be opened on your router.
+- **Keeps out of password fields.** What you say is never typed into one.
 - **Usually works with Google's voice search still installed** — Coconut Voice Search takes over the mic button through its accessibility service. On some boxes Google's voice app has to be turned off first; see [below](#if-the-mic-button-opens-google-assistant).
 
 ## Compatibility
@@ -42,11 +51,13 @@ One APK works on every box, 32-bit or 64-bit. It is **Coconut Voice Search Setup
 
 ## API key
 
-A free ElevenLabs account is enough. Create a key there, limited to **Speech to Text** if you can (add **User: Read** to see your remaining credits in Coconut Voice Search), then scan the QR code in Coconut Voice Search with your phone and paste the key there, or type it in the box on the TV. The phone page comes from the TV itself, over plain HTTP inside your home network, and only while Coconut Voice Search's setup screen is open. The key is saved as you type; empty the box to remove it. It is kept in the app's private storage on the TV. Your account's limits and prices apply.
+A free ElevenLabs account is enough. Create a key there, limited to **Speech to Text** if you can (add **User: Read** to see your remaining credits in Coconut Voice Search), then scan the QR code in Coconut Voice Search with your phone and paste the key there, or type it in the box on the TV. The phone page comes from the TV itself, over plain HTTP inside your home network, and only while Coconut Voice Search's setup screen is open. The key is saved as you type; empty the box to remove it. It is kept in the app's private storage on the TV. Your account's limits and prices apply: a free account has 10,000 credits a month, and in our tests a search used only a few.
 
 Without a key or an internet connection, voice search doesn't work; Coconut Voice Search shows a message saying why.
 
 ## Install
+
+> Coming from the original Local Voice? Uninstall it first. Android treats both as the same app, so they can't be installed side by side or over each other.
 
 ### Option A — on the TV (no computer)
 
@@ -110,8 +121,11 @@ This also turns off Google Assistant, "Hey Google" and Google's voice search. A 
 
 ## Known limitations
 
-- **In-app mic buttons** (e.g. the microphone icon inside Nuvio's search screen) currently fail with "microphone permission required" on Android 14 because of how Android checks permissions for third-party recognizers. **Use the remote's mic button instead** — it works everywhere.
+- **In-app mic buttons** (e.g. the microphone icon inside Nuvio's search screen) currently fail with "microphone permission required" on Android 14 because of how Android checks permissions for third-party recognizers. **Use the remote's mic button instead.**
 - It needs an internet connection and an ElevenLabs API key.
+- Apps that draw their own search box, with no real text field, can't be typed into. The app then shows what it heard. TizenTube is handled separately; the official YouTube app should work the same way, but hasn't been tested.
+- On a page without a search box, pressing the button scrolls the page to the top.
+- In some apps the on-screen keyboard opens while you speak.
 - A few apps ignore the automatic "Enter" after typing; in those, press Enter/Search on the keyboard yourself.
 - Short titles are hard to recognize, so some will come out wrong.
 
@@ -120,7 +134,8 @@ This also turns off Google Assistant, "Hey Google" and Google's voice search. A 
 1. The accessibility service intercepts the remote's mic key (`KEYCODE_SEARCH`, `KEYCODE_VOICE_ASSIST`, `KEYCODE_ASSIST`, or the key learned on the setup screen). As a fallback the app also answers Android TV's `android.speech.action.WEB_SEARCH` intent.
 2. It starts recording at once with the `VOICE_RECOGNITION` audio source — that's what tells Android TV to switch on the remote's microphone.
 3. Whatever is playing is asked to pause while you speak. A loudness check, relative to background noise and to your own voice, notices when you stop talking; the recording is then sent to ElevenLabs over HTTPS and the text comes back.
-4. The text is placed in the focused text field (or the first text field on screen) with an accessibility `SET_TEXT` action, followed by an IME "Enter" action.
+4. Meanwhile the focused text field, or the first one on screen, is selected. If there is none, the page is scrolled to the top first, because many apps drop the search box once it is out of sight.
+5. The text is placed in that field with an accessibility `SET_TEXT` action, followed by an IME "Enter" action. In TizenTube it is opened as a YouTube search link instead, and on the home screen it is compared with the names of the installed apps, on the TV itself.
 
 The accessibility service only acts when you press the mic button. The app doesn't store what you say; ElevenLabs handles the recording under its own terms.
 
@@ -134,6 +149,8 @@ Requires JDK 17 and the Android SDK (platform 34).
 
 Release builds are signed with the key described by the file at `$LOCAL_VOICE_SIGNING` (properties: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without one they fall back to the debug key.
 
+GitHub builds every change to the code on `main`. When `versionName` in `app/build.gradle.kts` is new, it also publishes a release, which is what the Downloader code installs. Raise `versionCode` along with it, in both `app` and `installer`.
+
 ## Credits & license
 
-Coconut Voice Search is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
+Based on [Local Voice](https://github.com/privatevoice/local-voice). Coconut Voice Search is licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
