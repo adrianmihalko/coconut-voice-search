@@ -68,7 +68,7 @@ Without a key or an internet connection, voice search doesn't work; Coconut Voic
    `github.com/adrianmihalko/coconut-voice-search/releases/latest/download/coconut-voice-search.apk`
 4. That opens **Coconut Voice Search Setup** (if you see a list starting with Microphone instead, you installed the bare app — see [Troubleshooting](#troubleshooting)). Follow it:
    1. **Allow installing** — turn on *Coconut Voice Search Setup* in the screen that opens, then go back.
-   2. **Install Coconut Voice Search** and confirm. (Already installed the bare app from a file before? It offers **Remove old copy** first.)
+   2. **Install Coconut Voice Search** and confirm.
    3. **Open Coconut Voice Search.** You can uninstall Coconut Voice Search Setup now.
 5. In **Coconut Voice Search**, follow the checklist:
    1. Select **Microphone** and allow it.
