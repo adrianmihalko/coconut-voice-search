@@ -17,7 +17,7 @@ This app fixes that. With a free ElevenLabs API key, the button on the remote be
 ## What it does
 
 - **Remote mic button → text box.** Press the mic button (no need to hold it), speak, and when you stop talking (or press the button again) the text appears in whatever search box is on screen and the search is submitted.
-- **35 languages, with English titles.** It expects the TV's own language unless you choose another one, or automatic detection, under **Language you speak**. English is always understood as a second language.
+- **35 languages, several at once.** It expects the TV's own language unless you choose another one under **Language you speak**. Under **Also understand**, tick any others you use; English is ticked to begin with.
 - **English and Hungarian screens.** The app follows the TV's language; others see English.
 - **Light.** No speech model runs on the TV, only a simple loudness check that notices when you stop talking. The app has no native libraries.
 - **Sends audio only when you press the mic button.** That recording goes to ElevenLabs; nothing else does. No router changes or open ports are needed.

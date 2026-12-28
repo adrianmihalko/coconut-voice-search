@@ -29,11 +29,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Has a task of its own; sharing one would bring the setup screen up over the app in use. -->
         <!-- Remote mic button: Android TV sends android.speech.action.WEB_SEARCH for KEY_SEARCH. -->
         <activity
             android:name=".VoiceSearchActivity"
             android:exported="true"
-            android:launchMode="singleTask"
+            android:launchMode="singleInstance"
+            android:taskAffinity=""
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>

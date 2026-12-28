@@ -52,7 +52,10 @@
     <string name="heard">Ezt hallottam: %s (nincs szövegmező a képernyőn)</string>
     <string name="turn_on_a11y">Kapcsold be a Coconut Voice Search appot: Beállítások > Kisegítő lehetőségek</string>
     <string name="language">Beszéd nyelve</string>
-    <string name="language_help">Ezen a nyelven beszélsz a tévéhez. Az angol címeket is érti.</string>
+    <string name="language_help">Többnyire ezen a nyelven beszélsz a tévéhez.</string>
+    <string name="others">További nyelvek</string>
+    <string name="others_help">Amiket néha szintén használsz. Csak azt jelöld be, ami kell: minden új nyelvvel könnyebb tévedni.</string>
+    <string name="others_none">Nincs</string>
     <string name="language_device">A tévé nyelve (%s)</string>
     <string name="language_auto">Automatikus</string>
 </resources>

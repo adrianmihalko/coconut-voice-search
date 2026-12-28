@@ -52,7 +52,10 @@
     <string name="heard">Heard: %s (no text box on screen)</string>
     <string name="turn_on_a11y">Turn on Coconut Voice Search in Settings > Accessibility</string>
     <string name="language">Language you speak</string>
-    <string name="language_help">What you speak to the TV. English titles are understood too.</string>
+    <string name="language_help">What you mostly speak to the TV.</string>
+    <string name="others">Also understand</string>
+    <string name="others_help">Other languages you sometimes use. Fewer is better: each one makes a wrong guess more likely.</string>
+    <string name="others_none">None</string>
     <string name="language_device">TV language (%s)</string>
     <string name="language_auto">Automatic</string>
 </resources>

@@ -45,7 +45,7 @@ object RemoteEngine {
     fun transcribe(context: Context, pcm: ByteArray, size: Int): String {
         val key = key(context)
         val boundary = "local-voice-${UUID.randomUUID()}"
-        val head = head(boundary, SpeechLanguage.current(context))
+        val head = head(boundary, SpeechLanguage.current(context), SpeechLanguage.others(context))
         val tail = "\r\n--$boundary--\r\n".toByteArray()
         val connection = open(ENDPOINT, key)
         try {
@@ -121,16 +121,18 @@ object RemoteEngine {
     }
 
     /** Everything in the multipart body that comes before the audio. */
-    private fun head(boundary: String, language: String): ByteArray {
-        val fields = listOfNotNull(
-            "model_id" to "scribe_v3",
-            ("language_code" to language).takeIf { language != SpeechLanguage.AUTOMATIC },
-            // English titles inside other speech.
-            ("secondary_language_codes" to "en").takeIf { language != SpeechLanguage.AUTOMATIC && language != "en" },
-            "file_format" to "pcm_s16le_16",
-            "tag_audio_events" to "false",
-            "no_verbatim" to "true",
-        )
+    private fun head(boundary: String, language: String, others: List<String>): ByteArray {
+        val fields = buildList {
+            add("model_id" to "scribe_v3")
+            // ElevenLabs takes the other languages only together with a main one.
+            if (language != SpeechLanguage.AUTOMATIC) {
+                add("language_code" to language)
+                for (other in others) add("secondary_language_codes" to other)
+            }
+            add("file_format" to "pcm_s16le_16")
+            add("tag_audio_events" to "false")
+            add("no_verbatim" to "true")
+        }
         val head = buildString {
             for ((name, value) in fields) {
                 append("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n")

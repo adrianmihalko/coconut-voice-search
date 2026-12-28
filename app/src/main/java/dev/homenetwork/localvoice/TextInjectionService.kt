@@ -66,6 +66,7 @@ class TextInjectionService : AccessibilityService() {
             return
         }
         listenStarted = now
+        jumpToField()
         listener?.cancel()
         listener = Listener(
             context = this,
@@ -121,11 +122,58 @@ class TextInjectionService : AccessibilityService() {
         }, RETRY_DELAY_MS)
     }
 
+    /**
+     * Selects the field the text will go into, so it can be seen while speaking. Apps drop a search
+     * box from the page once it is scrolled away, so without one this first scrolls to the top.
+     * Tries again for a moment, as the app's window may not be ready yet.
+     */
+    private fun jumpToField(attempt: Int = 0) {
+        val target = findField()
+        if (target != null) return goTo(target)
+        if (attempt == MAX_ATTEMPTS) return
+        val page = rootInActiveWindow?.let(::findPage)
+        if (page != null) scrollToTop(page) { jumpToField(attempt + 1) }
+        else main.postDelayed({ jumpToField(attempt + 1) }, RETRY_DELAY_MS)
+    }
+
+    /** Looking for the field after every step would take longer than the scrolling itself. */
+    private fun scrollToTop(page: AccessibilityNodeInfo, step: Int = 0, then: () -> Unit) {
+        if (step < MAX_SCROLLS && SCROLLS_UP.any(page::performAction)) {
+            main.postDelayed({ scrollToTop(page, step + 1, then) }, SCROLL_DELAY_MS)
+        } else {
+            then()
+        }
+    }
+
+    /** The outermost thing that can scroll up; the rows inside it only go sideways. */
+    private fun findPage(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        val actions = node.actionList.map { it.id }
+        if (SCROLLS_UP.any { it in actions } && SCROLLS_SIDEWAYS.none { it in actions }) return node
+        for (i in 0 until node.childCount) {
+            val found = node.getChild(i)?.let(::findPage)
+            if (found != null) return found
+        }
+        return null
+    }
+
+    private fun goTo(field: AccessibilityNodeInfo) {
+        if (!field.isFocused) field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+        field.performAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id)
+    }
+
+    /** The selected text field, or else the first one on screen. */
+    private fun findField(): AccessibilityNodeInfo? {
+        val root = rootInActiveWindow ?: return null
+        return root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf(::canTypeInto) ?: firstField(root)
+    }
+
+    /** Any text field but a password, or the API key on our own setup screen. */
+    private fun canTypeInto(node: AccessibilityNodeInfo) = node.isEditable && !node.isPassword &&
+        !(node.packageName == packageName && node.inputType == SetupActivity.KEY_INPUT_TYPE)
+
     private fun insert(text: String): Boolean {
-        val root = rootInActiveWindow ?: return false
-        val target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT)?.takeIf { it.isEditable }
-            ?: firstEditable(root)
-            ?: return false
+        val target = findField() ?: return false
+        goTo(target)
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text)
         }
@@ -140,10 +188,10 @@ class TextInjectionService : AccessibilityService() {
         return true
     }
 
-    private fun firstEditable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
-        if (node.isEditable) return node
+    private fun firstField(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        if (canTypeInto(node)) return node
         for (i in 0 until node.childCount) {
-            val found = node.getChild(i)?.let(::firstEditable)
+            val found = node.getChild(i)?.let(::firstField)
             if (found != null) return found
         }
         return null
@@ -156,6 +204,17 @@ class TextInjectionService : AccessibilityService() {
         private const val MAX_ATTEMPTS = 8
         private const val RETRY_DELAY_MS = 250L
         private const val SUBMIT_DELAY_MS = 150L
+        private const val MAX_SCROLLS = 30
+        private const val SCROLL_DELAY_MS = 100L
+
+        private val SCROLLS_UP = listOf(
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP.id,
+            AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,
+        )
+        private val SCROLLS_SIDEWAYS = listOf(
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id,
+            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id,
+        )
 
         private const val PREF_LEARNED_KEY = "learned_mic_key"
 

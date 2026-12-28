@@ -45,6 +45,7 @@ class SetupActivity : Activity() {
     private lateinit var buttonRow: Row
     private lateinit var forgetRow: Row
     private lateinit var languageRow: Row
+    private lateinit var othersRow: Row
     private lateinit var creditsRow: Row
     private lateinit var keyBox: EditText
     private lateinit var tryBox: EditText
@@ -74,10 +75,11 @@ class SetupActivity : Activity() {
             showLearnedKey()
         }
         languageRow = Row(getString(R.string.language), getString(R.string.language_help), ::chooseLanguage)
+        othersRow = Row(getString(R.string.others), getString(R.string.others_help), ::chooseOthers)
         creditsRow = Row(getString(R.string.credits), getString(R.string.credits_help), ::loadCredits)
         keyBox = input(getString(R.string.key_hint)).apply {
             // Readable on purpose: a long key is hard to type unseen. Still not learned by keyboards.
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            inputType = KEY_INPUT_TYPE
             // Small enough to show a whole key.
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             setPadding(dp(8), dp(12), dp(8), dp(12))
@@ -104,7 +106,7 @@ class SetupActivity : Activity() {
             addView(summary)
         }
         val left = column().apply {
-            for (row in listOf(micRow, a11yRow, buttonRow, forgetRow, languageRow, creditsRow)) addView(row.view, spaced())
+            for (row in listOf(micRow, a11yRow, buttonRow, forgetRow, languageRow, othersRow, creditsRow)) addView(row.view, spaced())
         }
         val keyPanel = column().apply {
             background = box(PANEL, PANEL)
@@ -242,18 +244,20 @@ class SetupActivity : Activity() {
         }
     }
 
-    private fun showLanguage() =
+    private fun showLanguage() {
         languageRow.show(SpeechLanguage.name(this, SpeechLanguage.current(this)), OK)
+        val others = SpeechLanguage.others(this).map { SpeechLanguage.name(this, it) }
+        othersRow.show(others.joinToString().ifEmpty { getString(R.string.others_none) }, OK)
+        othersRow.view.visibility =
+            if (SpeechLanguage.current(this) == SpeechLanguage.AUTOMATIC) View.GONE else View.VISIBLE
+    }
 
     private fun chooseLanguage() {
         val device = SpeechLanguage.ofDevice()
         val choices = buildList<Pair<String?, String>> {
-            if (device != SpeechLanguage.AUTOMATIC) {
-                add(null to getString(R.string.language_device, SpeechLanguage.name(this@SetupActivity, device)))
-            }
-            add(SpeechLanguage.AUTOMATIC to getString(R.string.language_auto))
-            addAll(SpeechLanguage.codes.map { it to SpeechLanguage.name(this@SetupActivity, it) }
-                .sortedWith(compareBy(Collator.getInstance()) { it.second }))
+            val name = SpeechLanguage.name(this@SetupActivity, device)
+            add(null to if (device == SpeechLanguage.AUTOMATIC) name else getString(R.string.language_device, name))
+            addAll(languagesByName())
         }
         val chosen = SpeechLanguage.chosen(this)
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -269,6 +273,28 @@ class SetupActivity : Activity() {
             .show()
             .listView.selector = ColorDrawable(SELECTED)
     }
+
+    private fun chooseOthers() {
+        val picked = SpeechLanguage.others(this).toMutableSet()
+        // Those already picked come first, so they are easy to find and remove.
+        val choices = languagesByName().filter { it.first != SpeechLanguage.current(this) }
+            .sortedBy { it.first !in picked }
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.others)
+            .setMultiChoiceItems(
+                choices.map { it.second }.toTypedArray(),
+                BooleanArray(choices.size) { choices[it].first in picked },
+            ) { _, index, checked ->
+                if (checked) picked += choices[index].first else picked -= choices[index].first
+                SpeechLanguage.chooseOthers(this, picked)
+                showLanguage()
+            }
+            .show()
+            .listView.selector = ColorDrawable(SELECTED)
+    }
+
+    private fun languagesByName() = SpeechLanguage.codes.map { it to SpeechLanguage.name(this, it) }
+        .sortedWith(compareBy(Collator.getInstance()) { it.second })
 
     private fun showAddress(url: String?) {
         qrImage.visibility = if (url == null) View.GONE else View.VISIBLE
@@ -382,6 +408,10 @@ class SetupActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        /** Plain text without suggestions; also how TextInjectionService knows the key box. */
+        const val KEY_INPUT_TYPE =
+            InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+
         private val FOCUSED = intArrayOf(android.R.attr.state_focused)
         private val BACKGROUND = Color.parseColor("#0E1216")
         private val PANEL = Color.parseColor("#1B2229")
