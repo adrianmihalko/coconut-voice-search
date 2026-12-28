@@ -56,6 +56,11 @@
     <string name="others">Also understand</string>
     <string name="others_help">Other languages you sometimes use. Fewer is better: each one makes a wrong guess more likely.</string>
     <string name="others_none">None</string>
+    <string name="apps">Open instead</string>
+    <string name="apps_help">Say an app\'s name on the home screen and it opens. Here you can have a name open another app.</string>
+    <string name="apps_none">None</string>
+    <string name="apps_say">When I say…</string>
+    <string name="apps_open">“%s” opens</string>
     <string name="language_device">TV language (%s)</string>
     <string name="language_auto">Automatic</string>
 </resources>

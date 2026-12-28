@@ -1,7 +1,10 @@
 package dev.homenetwork.localvoice
 
 import android.accessibilityservice.AccessibilityService
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -115,7 +118,7 @@ class TextInjectionService : AccessibilityService() {
     fun insertWhenReady(text: String, attempt: Int = 0) {
         main.postDelayed({
             when {
-                insert(text) -> Unit
+                insert(text) || searchYouTube(text) || openApp(text) -> Unit
                 attempt < MAX_ATTEMPTS -> insertWhenReady(text, attempt + 1)
                 else -> toast(getString(R.string.heard, text))
             }
@@ -171,6 +174,28 @@ class TextInjectionService : AccessibilityService() {
     private fun canTypeInto(node: AccessibilityNodeInfo) = node.isEditable && !node.isPassword &&
         !(node.packageName == packageName && node.inputType == SetupActivity.KEY_INPUT_TYPE)
 
+    /** YouTube draws its own search box, which nothing can be typed into, but it opens search links. */
+    private fun searchYouTube(text: String): Boolean {
+        val app = rootInActiveWindow?.packageName?.toString()
+        if (app !in YOUTUBE_APPS) return false
+        val link = Uri.parse("https://www.youtube.com/results").buildUpon()
+            .appendQueryParameter("search_query", text).build()
+        return try {
+            startActivity(Intent(Intent.ACTION_VIEW, link).setPackage(app).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            true
+        } catch (e: ActivityNotFoundException) {
+            false
+        }
+    }
+
+    /** On the home screen, [text] is the name of an app to open. */
+    private fun openApp(text: String): Boolean {
+        val front = rootInActiveWindow?.packageName?.toString() ?: return false
+        if (!AppFinder.isHomeScreen(this, front)) return false
+        startActivity(AppFinder.find(this, text) ?: return false)
+        return true
+    }
+
     private fun insert(text: String): Boolean {
         val target = findField() ?: return false
         goTo(target)
@@ -215,6 +240,8 @@ class TextInjectionService : AccessibilityService() {
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_LEFT.id,
             AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_RIGHT.id,
         )
+
+        private val YOUTUBE_APPS = setOf("io.gh.reisxd.tizentube.cobalt", "com.google.android.youtube.tv")
 
         private const val PREF_LEARNED_KEY = "learned_mic_key"
 

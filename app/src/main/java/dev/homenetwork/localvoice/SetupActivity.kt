@@ -3,6 +3,7 @@ package dev.homenetwork.localvoice
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
@@ -46,6 +47,7 @@ class SetupActivity : Activity() {
     private lateinit var forgetRow: Row
     private lateinit var languageRow: Row
     private lateinit var othersRow: Row
+    private lateinit var appsRow: Row
     private lateinit var creditsRow: Row
     private lateinit var keyBox: EditText
     private lateinit var tryBox: EditText
@@ -76,6 +78,7 @@ class SetupActivity : Activity() {
         }
         languageRow = Row(getString(R.string.language), getString(R.string.language_help), ::chooseLanguage)
         othersRow = Row(getString(R.string.others), getString(R.string.others_help), ::chooseOthers)
+        appsRow = Row(getString(R.string.apps), getString(R.string.apps_help), ::chooseSpokenApp)
         creditsRow = Row(getString(R.string.credits), getString(R.string.credits_help), ::loadCredits)
         keyBox = input(getString(R.string.key_hint)).apply {
             // Readable on purpose: a long key is hard to type unseen. Still not learned by keyboards.
@@ -106,7 +109,7 @@ class SetupActivity : Activity() {
             addView(summary)
         }
         val left = column().apply {
-            for (row in listOf(micRow, a11yRow, buttonRow, forgetRow, languageRow, othersRow, creditsRow)) addView(row.view, spaced())
+            for (row in listOf(micRow, a11yRow, buttonRow, forgetRow, languageRow, othersRow, appsRow, creditsRow)) addView(row.view, spaced())
         }
         val keyPanel = column().apply {
             background = box(PANEL, PANEL)
@@ -133,11 +136,11 @@ class SetupActivity : Activity() {
             setBackgroundColor(BACKGROUND)
             isFillViewport = true
             addView(column().apply {
-                setPadding(dp(48), dp(28), dp(48), dp(24))
+                setPadding(dp(48), dp(20), dp(48), dp(20))
                 addView(header)
                 addView(row().apply {
                     gravity = Gravity.TOP
-                    setPadding(0, dp(18), 0, 0)
+                    setPadding(0, dp(12), 0, 0)
                     addView(left, wide())
                     addView(right, wide().apply { marginStart = dp(28) })
                 }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
@@ -148,6 +151,7 @@ class SetupActivity : Activity() {
 
     override fun onStart() {
         super.onStart()
+        showReplacements()
         keyServer = KeyServer(
             context = this,
             onAddress = { url -> runOnUiThread { showAddress(url) } },
@@ -293,6 +297,50 @@ class SetupActivity : Activity() {
             .listView.selector = ColorDrawable(SELECTED)
     }
 
+    private fun showReplacements() {
+        val apps = AppFinder.installed(this)
+        val names = apps.associate { it.id to it.label }
+        val replaced = apps.mapNotNull { app ->
+            names[AppFinder.replacement(this, app.id)]?.let { "${app.label} → $it" }
+        }
+        appsRow.show(replaced.joinToString().ifEmpty { getString(R.string.apps_none) }, OK)
+    }
+
+    /** First whose name is said, then what that opens. */
+    private fun chooseSpokenApp() {
+        val apps = appsByName()
+        val names = apps.associate { it.id to it.label }
+        chooseApp(getString(R.string.apps_say), apps.map { app ->
+            names[AppFinder.replacement(this, app.id)]?.let { "${app.label} → $it" } ?: app.label
+        }, -1) { chooseReplacement(apps[it]) }
+    }
+
+    private fun chooseReplacement(spoken: AppFinder.App) {
+        val apps = listOf(spoken) + appsByName().filter { it.id != spoken.id }
+        val now = AppFinder.replacement(this, spoken.id)
+        chooseApp(
+            getString(R.string.apps_open, spoken.label), apps.map { it.label },
+            apps.indexOfFirst { it.id == now }.coerceAtLeast(0),
+        ) {
+            AppFinder.replace(this, spoken.id, apps[it].id.takeIf { id -> id != spoken.id })
+            showReplacements()
+        }
+    }
+
+    private fun appsByName() =
+        AppFinder.installed(this).sortedWith(compareBy(Collator.getInstance()) { it.label })
+
+    private fun chooseApp(title: String, labels: List<String>, checked: Int, onChosen: (Int) -> Unit) {
+        val dialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert).setTitle(title)
+        val choose = { dialog: DialogInterface, index: Int ->
+            dialog.dismiss()
+            onChosen(index)
+        }
+        if (checked < 0) dialog.setItems(labels.toTypedArray(), choose)
+        else dialog.setSingleChoiceItems(labels.toTypedArray(), checked, choose)
+        dialog.show().listView.selector = ColorDrawable(SELECTED)
+    }
+
     private fun languagesByName() = SpeechLanguage.codes.map { it to SpeechLanguage.name(this, it) }
         .sortedWith(compareBy(Collator.getInstance()) { it.second })
 
@@ -346,8 +394,8 @@ class SetupActivity : Activity() {
         val view: LinearLayout = row().apply {
             isFocusable = true
             isClickable = true
-            minimumHeight = dp(52)
-            setPadding(dp(16), dp(6), dp(16), dp(6))
+            minimumHeight = dp(44)
+            setPadding(dp(16), dp(3), dp(16), dp(3))
             background = focusable(box(PANEL, PANEL), box(Color.WHITE, Color.WHITE))
             addView(text(18f, Color.WHITE).apply { text = title; followFocus(Color.WHITE) })
             addView(state, wide().apply { marginStart = dp(12) })

@@ -56,6 +56,11 @@
     <string name="others">További nyelvek</string>
     <string name="others_help">Amiket néha szintén használsz. Csak azt jelöld be, ami kell: minden új nyelvvel könnyebb tévedni.</string>
     <string name="others_none">Nincs</string>
+    <string name="apps">Másik app nyitása</string>
+    <string name="apps_help">A kezdőképernyőn mondd ki egy app nevét, és megnyílik. Itt beállíthatod, hogy egy névre másik app nyíljon meg.</string>
+    <string name="apps_none">Nincs</string>
+    <string name="apps_say">Ha ezt mondom…</string>
+    <string name="apps_open">„%s” – ez nyíljon meg</string>
     <string name="language_device">A tévé nyelve (%s)</string>
     <string name="language_auto">Automatikus</string>
 </resources>

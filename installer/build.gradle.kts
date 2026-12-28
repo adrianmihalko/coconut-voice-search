@@ -25,8 +25,8 @@ android {
         minSdk = 24
         targetSdk = 34
         // Keep in step with app/build.gradle.kts.
-        versionCode = 5
-        versionName = "0.1.4"
+        versionCode = 6
+        versionName = "0.2.0"
     }
 
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("bundled"))

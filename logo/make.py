@@ -1,4 +1,5 @@
 # Makes every logo file, for the apps too, from dog.txt and coconut.txt (one letter per pixel). Run: python3 -I make.py
+import math
 import os
 from PIL import Image
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -50,14 +51,24 @@ save(icon, 5, 'icon.png')
 save(icon, 2, *(f'{app}/drawable-nodpi/icon.png' for app in apps))
 
 # Android TV's home screen shows this one: 640 x 360
-banner = Image.new('RGBA', (640, 360), YELLOW)
 zoomed = lambda im, n: im.resize((im.width * n, im.height * n), Image.NEAREST)
-paste(banner, zoomed(dog, 3), 16, 48)
+
+def sunburst(width, height, x, y):
+    """Rays from (x, y), two close yellows, in the same big pixels as the dog."""
+    im = Image.new('RGBA', (width, height), YELLOW)
+    light = tuple(bytes.fromhex('ffe08a')) + (255,)
+    for py in range(height):
+        for px in range(width):
+            if int((math.atan2(py - y, px - x) / math.tau + 1) * 32) % 2: im.putpixel((px, py), light)
+    return im
+
+banner = zoomed(sunburst(160, 90, 40, 47), 4)
+paste(banner, zoomed(dog, 3), 14, 50)
 coconut = zoomed(picture(open('coconut.txt').read().split('\n')), 4)
 words = [zoomed(label(w), 5) for w in ('VOICE', 'SEARCH')]
-paste(banner, coconut, 320, 118)
-x = 320 + (coconut.width - sum(w.width for w in words) - 15) // 2
+paste(banner, coconut, 316, 108)
+x = 316 + (coconut.width - sum(w.width for w in words) - 15) // 2
 for word in words:
-    paste(banner, word, x, 190)
+    paste(banner, word, x, 184)
     x += word.width + 15
 save(banner, 1, 'banner.png', *(f'{app}/drawable-nodpi/banner.png' for app in apps))

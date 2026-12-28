@@ -17,6 +17,8 @@ This app fixes that. With a free ElevenLabs API key, the button on the remote be
 ## What it does
 
 - **Remote mic button → text box.** Press the mic button (no need to hold it), speak, and when you stop talking (or press the button again) the text appears in whatever search box is on screen and the search is submitted.
+- **Works in TizenTube too.** YouTube on TV has no text box other apps can type into, so Coconut Voice Search opens the search results there directly.
+- **Opens apps from the home screen.** Press the mic button there and say an app's name. Under **Open instead** you can have a name open a different app, such as TizenTube for "YouTube".
 - **35 languages, several at once.** It expects the TV's own language unless you choose another one under **Language you speak**. Under **Also understand**, tick any others you use; English is ticked to begin with.
 - **English and Hungarian screens.** The app follows the TV's language; others see English.
 - **Light.** No speech model runs on the TV, only a simple loudness check that notices when you stop talking. The app has no native libraries.
