@@ -48,13 +48,13 @@ Without a key or an internet connection, voice search doesn't work; Coconut Voic
 
 ## Install
 
-### Option A — on the TV
+### Option A — on the TV (no computer)
 
-There is no ready-made download yet, so the first step needs a computer.
+1. Install **Downloader** (by AFTVnews) from the Play Store.
+2. Allow it to install apps: `Settings > Apps > Security & restrictions > Unknown sources > Downloader`.
+3. In Downloader, enter this address, install the file, and choose **Open**. It works on every box and is always the newest version:
 
-1. [Build it from source](#build-from-source). One file works on every box: `installer/build/outputs/apk/release/installer-release.apk`.
-2. Copy that file to the TV, for example on a USB stick, and open it there with a file manager.
-3. If Android asks, allow the file manager to install apps: `Settings > Apps > Security & restrictions > Unknown sources`.
+   `github.com/adrianmihalko/coconut-voice-search/releases/latest/download/coconut-voice-search.apk`
 4. That opens **Coconut Voice Search Setup** (if you see a list starting with Microphone instead, you installed the bare app — see [Troubleshooting](#troubleshooting)). Follow it:
    1. **Allow installing** — turn on *Coconut Voice Search Setup* in the screen that opens, then go back.
    2. **Install Coconut Voice Search** and confirm. (Already installed the bare app from a file before? It offers **Remove old copy** first.)
@@ -66,17 +66,17 @@ There is no ready-made download yet, so the first step needs a computer.
    4. Only if pressing the mic button does nothing: choose **Mic button** and press it.
 6. Select the **Try it** box, press the remote's mic button, and speak.
 
-**Updating:** build the newest version, install its Setup file the same way, open it and press **Reinstall / update**. Your settings are kept. Don't install a new version by any other route, or Android blocks the accessibility service again.
+**Updating:** enter the same address in Downloader to get the newest Setup, open it and press **Reinstall / update**. Your settings are kept. Don't install a new version by any other route, or Android blocks the accessibility service again.
 
 ### Option B — with adb (one command)
 
 With [adb](https://developer.android.com/tools/adb) connected to the TV:
 
 ```sh
-./scripts/setup.sh app/build/outputs/apk/release/app-release.apk
+./scripts/setup.sh coconut-voice-search-app.apk
 ```
 
-This installs the bare app (built from source, see below), allows the mic, turns on the accessibility service, and sets Coconut Voice Search as the system speech recognizer.
+This installs the bare app (`coconut-voice-search-app.apk` from the [newest release](https://github.com/adrianmihalko/coconut-voice-search/releases/latest)), allows the mic, turns on the accessibility service, and sets Coconut Voice Search as the system speech recognizer.
 
 ## Why is there a setup app?
 
@@ -93,7 +93,7 @@ Apps installed *by another app* through Android's installer API — the way app 
 ## Troubleshooting
 
 - **The accessibility switch turns on, then flips back off by itself.** This copy of Coconut Voice Search was installed straight from a file (see [above](#why-is-there-a-setup-app)). Install **Coconut Voice Search Setup**, open it and choose **Remove old copy**, then **Install Coconut Voice Search**.
-- **A list with Microphone and Accessibility opened instead of Setup.** You installed the bare app, `app-release.apk`. Install `installer-release.apk` instead.
+- **A list with Microphone and Accessibility opened instead of Setup.** You installed the bare app, `coconut-voice-search-app.apk`. Install `coconut-voice-search.apk` instead.
 - **I can't find Coconut Voice Search in accessibility settings.** Scroll all the way to the bottom of the list.
 - **Pressing the mic button opens Google Assistant.** See [below](#if-the-mic-button-opens-google-assistant).
 - **Pressing the mic button does nothing.** In Coconut Voice Search, choose **Mic button** and press it. If no button is detected, your remote's button doesn't reach apps (see [Compatibility](#compatibility)).
