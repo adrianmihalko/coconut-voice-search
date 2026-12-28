@@ -52,7 +52,7 @@ Without a key or an internet connection, voice search doesn't work; Coconut Voic
 
 1. Install **Downloader** (by AFTVnews) from the Play Store.
 2. Allow it to install apps: `Settings > Apps > Security & restrictions > Unknown sources > Downloader`.
-3. In Downloader, enter this address, install the file, and choose **Open**. It works on every box and is always the newest version:
+3. In Downloader, enter the code **7947918**, install the file, and choose **Open**. It works on every box and is always the newest version. The code stands for this address:
 
    `github.com/adrianmihalko/coconut-voice-search/releases/latest/download/coconut-voice-search.apk`
 4. That opens **Coconut Voice Search Setup** (if you see a list starting with Microphone instead, you installed the bare app — see [Troubleshooting](#troubleshooting)). Follow it:
@@ -66,7 +66,7 @@ Without a key or an internet connection, voice search doesn't work; Coconut Voic
    4. Only if pressing the mic button does nothing: choose **Mic button** and press it.
 6. Select the **Try it** box, press the remote's mic button, and speak.
 
-**Updating:** enter the same address in Downloader to get the newest Setup, open it and press **Reinstall / update**. Your settings are kept. Don't install a new version by any other route, or Android blocks the accessibility service again.
+**Updating:** enter the same code in Downloader to get the newest Setup, open it and press **Reinstall / update**. Your settings are kept. Don't install a new version by any other route, or Android blocks the accessibility service again.
 
 ### Option B — with adb (one command)
 
