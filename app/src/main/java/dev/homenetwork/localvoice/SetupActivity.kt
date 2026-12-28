@@ -4,7 +4,10 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -68,11 +71,8 @@ class SetupActivity : Activity() {
                 button("Learn my mic button", ::learnMicButton)))
             addView(label("Try it", 22f, Color.WHITE).apply { setPadding(0, dp(24), 0, dp(8)) })
             addView(body().apply { text = "Select the box below, press the remote's mic button and say something. It stops when you do, or when you press the button again." })
-            addView(EditText(context).apply {
-                hint = "Your words appear here"
+            addView(input("Your words appear here").apply {
                 inputType = InputType.TYPE_CLASS_TEXT
-                setTextColor(Color.WHITE)
-                setHintTextColor(Color.GRAY)
             })
         }
         setContentView(ScrollView(this).apply {
@@ -95,11 +95,10 @@ class SetupActivity : Activity() {
     }
 
     private fun onlineSection(): View {
-        val key = EditText(this).apply {
-            hint = "ElevenLabs API key"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
+        val key = input("ElevenLabs API key").apply {
+            // Readable on purpose: a long key is hard to type unseen. Still not learned by keyboards.
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            setText(RemoteEngine.key(context))
         }
         return section("3. ElevenLabs API key", onlineStatus, null).apply {
             addView(body().apply {
@@ -113,12 +112,12 @@ class SetupActivity : Activity() {
                     Toast.makeText(context, "Enter a valid API key first", Toast.LENGTH_LONG).show()
                 } else {
                     RemoteEngine.saveKey(context, value)
-                    key.text.clear()
                     showOnline()
                 }
             })
             addView(button("Remove key") {
                 RemoteEngine.removeKey(context)
+                key.text.clear()
                 showOnline()
             })
         }
@@ -173,8 +172,43 @@ class SetupActivity : Activity() {
     private fun button(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
         isAllCaps = false
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
+        // Seen from across the room: the selected button is white, all others dark.
+        setTextColor(ColorStateList(
+            arrayOf(FOCUSED, PRESSED, intArrayOf()),
+            intArrayOf(Color.BLACK, Color.BLACK, Color.WHITE),
+        ))
+        background = StateListDrawable().apply {
+            addState(FOCUSED, box(Color.WHITE, Color.WHITE))
+            addState(PRESSED, box(Color.WHITE, Color.WHITE))
+            addState(intArrayOf(), box(DARK, DARK))
+        }
+        stateListAnimator = null
+        layoutParams = spaced()
         setOnClickListener { onClick() }
     }
+
+    private fun input(hint: String) = EditText(this).apply {
+        this.hint = hint
+        setTextColor(Color.WHITE)
+        setHintTextColor(Color.GRAY)
+        background = StateListDrawable().apply {
+            addState(FOCUSED, box(Color.BLACK, Color.WHITE))
+            addState(intArrayOf(), box(Color.BLACK, Color.DKGRAY))
+        }
+        setPadding(dp(16), dp(12), dp(16), dp(12))
+        layoutParams = spaced()
+    }
+
+    private fun box(fill: Int, border: Int) = GradientDrawable().apply {
+        setColor(fill)
+        setStroke(dp(3), border)
+        cornerRadius = dp(8).toFloat()
+    }
+
+    private fun spaced() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { setMargins(0, dp(6), 0, dp(6)) }
 
     private fun label(text: String, sizeSp: Float, color: Int) = TextView(this).apply {
         this.text = text
@@ -191,6 +225,9 @@ class SetupActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
+        private val FOCUSED = intArrayOf(android.R.attr.state_focused)
+        private val PRESSED = intArrayOf(android.R.attr.state_pressed)
+        private val DARK = Color.parseColor("#2A333B")
         private const val REQUEST_MIC = 1
         private const val LEARN_TIMEOUT_MS = 10_000L
     }

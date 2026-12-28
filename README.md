@@ -12,11 +12,11 @@ Built for people who turned off Google Assistant and lost their remote's mic but
 - **Hungarian, with English titles.** Scribe v3 is told to expect Hungarian, with English as a second language.
 - **Light.** No speech model runs on the TV, only a simple loudness check that notices when you stop talking. The app has no native libraries.
 - **Sends audio only when you press the mic button.** That recording goes to ElevenLabs; nothing else does. No router changes or open ports are needed.
-- **Works with Google's voice search still installed** — Local Voice takes over the mic button through its accessibility service. (You can still disable Google's voice search for privacy; see below.)
+- **Usually works with Google's voice search still installed** — Local Voice takes over the mic button through its accessibility service. On some boxes Google's voice app has to be turned off first; see [below](#if-the-mic-button-opens-google-assistant).
 
 ## Compatibility
 
-Tested on an **onn 4K Plus** (Google TV, Android 14). It should work on other Android TV / Google TV devices running Android 7+, but that's untested — reports welcome (open an issue with your box and whether it worked).
+The original was tested on an **onn 4K Plus**, this variant on a **Thomson 270** (both Google TV, Android 14). It should work on other Android TV / Google TV devices running Android 7+, but that's untested — reports welcome (open an issue with your box and whether it worked).
 
 Two things have to be true on your box:
 
@@ -84,17 +84,18 @@ Apps installed *by another app* through Android's installer API — the way app 
 - **The accessibility switch turns on, then flips back off by itself.** This copy of Local Voice was installed straight from a download (see [above](#why-is-there-a-setup-app)). Install **Local Voice Setup** with Downloader, open it and choose **Remove old copy**, then **Install Local Voice**.
 - **Downloader opened Local Voice, not Local Voice Setup.** That's a download from before v0.1.3. Delete it in Downloader's **Files** tab and enter the code or link again.
 - **I can't find Local Voice in accessibility settings.** Scroll all the way to the bottom of the list.
+- **Pressing the mic button opens Google Assistant.** See [below](#if-the-mic-button-opens-google-assistant).
 - **Pressing the mic button does nothing.** In Local Voice, choose **Learn my mic button** and press it. If no button is detected, your remote's button doesn't reach apps (see [Compatibility](#compatibility)).
 
-## Optional: turn off Google's voice search
+## If the mic button opens Google Assistant
 
-Local Voice doesn't need this, but if you want Google's voice service gone entirely:
+On some boxes Google's remote service handles the mic button over Bluetooth and hands it straight to Google Assistant, so Local Voice never sees it and **Learn my mic button** can't help. Seen on a Thomson 270 (Google TV, Android 14). Turning off Google's voice app makes the button reach Local Voice:
 
 ```sh
 adb shell pm disable-user --user 0 com.google.android.katniss
 ```
 
-Undo with `adb shell pm enable com.google.android.katniss`.
+This also turns off Google Assistant, "Hey Google" and Google's voice search. A system update may turn the app back on. Undo with `adb shell pm enable com.google.android.katniss`, then check that Google is selected as the assistant again.
 
 ## Known limitations
 
@@ -107,7 +108,7 @@ Undo with `adb shell pm enable com.google.android.katniss`.
 
 1. The accessibility service intercepts the remote's mic key (`KEYCODE_SEARCH`, `KEYCODE_VOICE_ASSIST`, `KEYCODE_ASSIST`, or the key learned on the setup screen). As a fallback the app also answers Android TV's `android.speech.action.WEB_SEARCH` intent.
 2. It starts recording at once with the `VOICE_RECOGNITION` audio source — that's what tells Android TV to switch on the remote's microphone.
-3. A loudness check, relative to background noise and to your own voice, notices when you stop talking; the recording is then sent to ElevenLabs over HTTPS and the text comes back.
+3. Whatever is playing is asked to pause while you speak. A loudness check, relative to background noise and to your own voice, notices when you stop talking; the recording is then sent to ElevenLabs over HTTPS and the text comes back.
 4. The text is placed in the focused text field (or the first text field on screen) with an accessibility `SET_TEXT` action, followed by an IME "Enter" action.
 
 The accessibility service only acts when you press the mic button. The app doesn't store what you say; ElevenLabs handles the recording under its own terms.

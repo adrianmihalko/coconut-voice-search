@@ -3,6 +3,7 @@ package dev.homenetwork.localvoice
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
+import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
@@ -21,6 +22,7 @@ import android.util.Log
  * a context chained to the calling app, so the mic is opened on that (foreground) app's behalf.
  * [onError] gets a message to show and a SpeechRecognizer.ERROR_* code.
  */
+@Suppress("DEPRECATION") // the newer audio focus calls need Android 8; this app supports 7
 class Listener(
     private val context: Context,
     private val audioContext: Context = context,
@@ -28,6 +30,7 @@ class Listener(
     private val onFinal: (String) -> Unit,
     private val onError: (String, Int) -> Unit,
 ) {
+    private val focusListener = AudioManager.OnAudioFocusChangeListener { }
     @Volatile private var running = false
     @Volatile private var cancelled = false
     @Volatile private var stoppedByUser = false
@@ -107,28 +110,29 @@ class Listener(
 
         val detector = SpeechDetector()
         val recording = Recording()
+        // For tuning the detector: adb shell setprop log.tag.LocalVoice DEBUG
+        val levels = if (Log.isLoggable(TAG, Log.DEBUG)) StringBuilder() else null
         val started = SystemClock.elapsedRealtime()
-        var silentBytes = 0
         var from = 0
+        val audioManager = context.getSystemService(AudioManager::class.java)
         try {
+            quietOthers(audioManager)
             audio.startRecording()
             onReady()
             while (running) {
                 recording.reserve(WINDOW_BYTES)
                 val n = audio.read(recording.data, recording.size, WINDOW_BYTES)
                 if (n <= 0) continue
-                val speaking = detector.accept(recording.data, recording.size, n)
+                val finished = detector.accept(recording.data, recording.size, n)
+                levels?.append(detector.level.toInt())?.append(if (detector.started) "* " else " ")
                 recording.size += n
                 val elapsed = SystemClock.elapsedRealtime() - started
                 if (!detector.started) {
                     // Send only a short lead-in, enough not to clip the first word.
                     from = maxOf(0, recording.size - LEAD_IN_BYTES)
                     if (elapsed > NO_SPEECH_TIMEOUT_MS) break
-                } else if (speaking) {
-                    silentBytes = 0
-                } else {
-                    silentBytes += n
-                    if (silentBytes >= END_SILENCE_BYTES) break
+                } else if (finished) {
+                    break
                 }
                 if (elapsed > MAX_LISTEN_MS) break
             }
@@ -136,6 +140,8 @@ class Listener(
             running = false
             runCatching { audio.stop() }
             audio.release()
+            audioManager.abandonAudioFocus(focusListener)
+            levels?.let { Log.d(TAG, "levels: $it") }
         }
         when {
             detector.started -> recording.dropFirst(from)
@@ -144,6 +150,13 @@ class Listener(
             else -> recording.size = 0
         }
         return recording
+    }
+
+    /** Asks whatever is playing to pause while we record; it resumes when the focus is given back. */
+    private fun quietOthers(audioManager: AudioManager) {
+        audioManager.requestAudioFocus(
+            focusListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_EXCLUSIVE,
+        )
     }
 
     // Scribe writes sentences ("Law and order svu."); a search box wants just the words.
@@ -167,10 +180,9 @@ class Listener(
 
     companion object {
         private const val TAG = "LocalVoice"
-        private const val BYTES_PER_SECOND = SpeechDetector.SAMPLE_RATE * 2
+        private const val BYTES_PER_SECOND = SpeechDetector.BYTES_PER_SECOND
         private const val WINDOW_BYTES = 1024                              // 32 ms
-        private const val END_SILENCE_BYTES = BYTES_PER_SECOND / 10 * 7    // pause that ends the utterance
-        private const val LEAD_IN_BYTES = BYTES_PER_SECOND / 2
+        private const val LEAD_IN_BYTES = BYTES_PER_SECOND / 10 * 7
         private const val MIN_MANUAL_BYTES = BYTES_PER_SECOND / 2
         private const val NO_SPEECH_TIMEOUT_MS = 6000L
         private const val MAX_LISTEN_MS = 12_000L

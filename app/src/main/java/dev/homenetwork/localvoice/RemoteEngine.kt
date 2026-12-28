@@ -23,7 +23,10 @@ object RemoteEngine {
     private fun prefs(context: Context) =
         context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun hasKey(context: Context) = !prefs(context).getString(PREF_KEY, null).isNullOrEmpty()
+    /** The saved API key, or an empty string. */
+    fun key(context: Context) = prefs(context).getString(PREF_KEY, null).orEmpty()
+
+    fun hasKey(context: Context) = key(context).isNotEmpty()
 
     fun saveKey(context: Context, key: String) =
         prefs(context).edit().putString(PREF_KEY, key).apply()
@@ -36,7 +39,7 @@ object RemoteEngine {
      * text arrives. Throws [RemoteException] if it can't be had.
      */
     fun transcribe(context: Context, pcm: ByteArray, size: Int): String {
-        val key = prefs(context).getString(PREF_KEY, null).orEmpty()
+        val key = key(context)
         val boundary = "local-voice-${UUID.randomUUID()}"
         val head = head(boundary)
         val tail = "\r\n--$boundary--\r\n".toByteArray()
