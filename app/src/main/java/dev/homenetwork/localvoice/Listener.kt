@@ -59,7 +59,7 @@ class Listener(
     private fun run() {
         if (!RemoteEngine.hasKey(context)) {
             running = false
-            onError("Open Local Voice and enter your ElevenLabs API key", SpeechRecognizer.ERROR_CLIENT)
+            onError(context.getString(R.string.error_no_key), SpeechRecognizer.ERROR_CLIENT)
             return
         }
         val audio = record() ?: return
@@ -104,7 +104,7 @@ class Listener(
         if (audio.state != AudioRecord.STATE_INITIALIZED) {
             audio.release()
             running = false
-            if (!cancelled) onError("Microphone unavailable", SpeechRecognizer.ERROR_AUDIO)
+            if (!cancelled) onError(context.getString(R.string.error_mic), SpeechRecognizer.ERROR_AUDIO)
             return null
         }
 

@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Install Local Voice, and remove an old copy that was installed the restricted way. -->
+    <!-- Install Coconut Voice Search, and remove an old copy that was installed the restricted way. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
-    <!-- See whether Local Voice is already installed, and by whom. -->
+    <!-- See whether Coconut Voice Search is already installed, and by whom. -->
     <queries>
         <package android:name="dev.homenetwork.localvoice" />
     </queries>
 
     <application
-        android:label="Local Voice Setup"
-        android:icon="@android:drawable/ic_btn_speak_now"
+        android:label="Coconut Voice Search Setup"
+        android:icon="@drawable/icon"
         android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 

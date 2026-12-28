@@ -8,11 +8,12 @@ import java.net.URL
 import java.util.UUID
 
 /**
- * Hungarian speech recognition by ElevenLabs Scribe v3, with the API key the user enters on the
+ * Speech recognition by ElevenLabs Scribe v3, with the API key the user enters on the
  * setup screen. The only code that uses the network, and only after a mic button press.
  */
 object RemoteEngine {
     private const val ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text"
+    private const val ACCOUNT = "https://api.elevenlabs.io/v1/user/subscription"
     private const val CONNECT_TIMEOUT_MS = 4_000
     private const val READ_TIMEOUT_MS = 10_000
     private const val PREF_KEY = "remote_api_key"
@@ -28,6 +29,9 @@ object RemoteEngine {
 
     fun hasKey(context: Context) = key(context).isNotEmpty()
 
+    /** Whether [key] can be sent as a header; the usual cause if not is a stray character. */
+    fun isValidKey(key: String) = key.isNotEmpty() && key.all { it in '!'..'~' }
+
     fun saveKey(context: Context, key: String) =
         prefs(context).edit().putString(PREF_KEY, key).apply()
 
@@ -41,16 +45,12 @@ object RemoteEngine {
     fun transcribe(context: Context, pcm: ByteArray, size: Int): String {
         val key = key(context)
         val boundary = "local-voice-${UUID.randomUUID()}"
-        val head = head(boundary)
+        val head = head(boundary, SpeechLanguage.current(context))
         val tail = "\r\n--$boundary--\r\n".toByteArray()
-        val connection = URL(ENDPOINT).openConnection() as HttpURLConnection
+        val connection = open(ENDPOINT, key)
         try {
             connection.requestMethod = "POST"
-            connection.connectTimeout = CONNECT_TIMEOUT_MS
-            connection.readTimeout = READ_TIMEOUT_MS
-            connection.instanceFollowRedirects = false // never pass the key on to another address
             connection.doOutput = true
-            connection.setRequestProperty("xi-api-key", key)
             connection.setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
             connection.setFixedLengthStreamingMode(head.size + size + tail.size)
             connection.outputStream.use {
@@ -62,9 +62,9 @@ object RemoteEngine {
             if (status != HttpURLConnection.HTTP_OK) {
                 throw RemoteException(
                     when (status) {
-                        401, 403 -> "ElevenLabs refused the API key or its quota is used up"
-                        402, 429 -> "ElevenLabs limit reached"
-                        else -> "ElevenLabs error $status"
+                        401, 403 -> context.getString(R.string.error_refused)
+                        402, 429 -> context.getString(R.string.error_limit)
+                        else -> context.getString(R.string.error_status, status)
                     }
                 )
             }
@@ -73,18 +73,60 @@ object RemoteEngine {
         } catch (e: RemoteException) {
             throw e
         } catch (e: Exception) {
-            throw RemoteException("Can't reach ElevenLabs", e)
+            throw RemoteException(context.getString(R.string.error_offline), e)
         } finally {
             connection.disconnect()
         }
     }
 
+    class Credits(val left: Long, val limit: Long, val renewsAt: Long?)
+
+    /** Blocks until the account's credits arrive. Throws [RemoteException] if they can't be had. */
+    fun credits(context: Context, key: String): Credits {
+        val connection = open(ACCOUNT, key)
+        try {
+            if (connection.responseCode != HttpURLConnection.HTTP_OK) {
+                val error = connection.errorStream?.use { it.readBytes().toString(Charsets.UTF_8) }.orEmpty()
+                throw RemoteException(
+                    when {
+                        // A key limited to speech-to-text works, but may not look at the account.
+                        "missing_permissions" in error -> context.getString(R.string.credits_hidden)
+                        connection.responseCode == 401 -> context.getString(R.string.key_refused)
+                        else -> context.getString(R.string.error_status, connection.responseCode)
+                    }
+                )
+            }
+            val json = JSONObject(connection.inputStream.use { it.readBytes().toString(Charsets.UTF_8) })
+            val limit = json.getLong("character_limit")
+            val renews = json.optLong("next_character_count_reset_unix")
+            return Credits(
+                left = maxOf(0, limit - json.getLong("character_count")),
+                limit = limit,
+                renewsAt = if (renews > 0) renews * 1000 else null,
+            )
+        } catch (e: RemoteException) {
+            throw e
+        } catch (e: Exception) {
+            throw RemoteException(context.getString(R.string.error_offline), e)
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    private fun open(url: String, key: String) = (URL(url).openConnection() as HttpURLConnection).apply {
+        connectTimeout = CONNECT_TIMEOUT_MS
+        readTimeout = READ_TIMEOUT_MS
+        instanceFollowRedirects = false // never pass the key on to another address
+        setRequestProperty("xi-api-key", key)
+    }
+
     /** Everything in the multipart body that comes before the audio. */
-    private fun head(boundary: String): ByteArray {
-        val fields = listOf(
+    private fun head(boundary: String, language: String): ByteArray {
+        val fields = listOfNotNull(
             "model_id" to "scribe_v3",
-            "language_code" to "hu",
-            "secondary_language_codes" to "en", // English titles inside Hungarian speech
+            ("language_code" to language).takeIf { language != SpeechLanguage.AUTOMATIC },
+            // English titles inside other speech.
+            ("secondary_language_codes" to "en").takeIf { language != SpeechLanguage.AUTOMATIC && language != "en" },
             "file_format" to "pcm_s16le_16",
             "tag_audio_events" to "false",
             "no_verbatim" to "true",

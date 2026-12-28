@@ -12,7 +12,7 @@ val signingProps = (System.getenv("LOCAL_VOICE_SIGNING")
     .takeIf { it.isFile }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
-// "Local Voice Setup": carries the Local Voice APK and installs it through a PackageInstaller
+// "Coconut Voice Search Setup": carries the Coconut Voice Search APK and installs it through a PackageInstaller
 // session. Android 13+ marks apps opened from a downloaded file (e.g. via Downloader) as
 // "restricted" and Android TV has no switch to lift that, which leaves the accessibility
 // service impossible to turn on. Session installs are not restricted.

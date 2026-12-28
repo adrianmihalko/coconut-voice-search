@@ -9,7 +9,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.StateListDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -21,7 +24,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * Installs the bundled Local Voice APK through a PackageInstaller session. Apps that Android
+ * Installs the bundled Coconut Voice Search APK through a PackageInstaller session. Apps that Android
  * installs from a downloaded file get "restricted settings" (no accessibility service) on
  * Android 13+, and Android TV has no way to lift that; session installs don't get it.
  */
@@ -46,9 +49,7 @@ class InstallActivity : Activity() {
                 else -> {
                     installing = false
                     refresh()
-                    status.text = "Install failed: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}" +
-                        "\n\nIf it says the app isn't compatible, this box needs the other download " +
-                        "(32-bit vs 64-bit)."
+                    status.text = getString(R.string.failed, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
                 }
             }
         }
@@ -58,7 +59,7 @@ class InstallActivity : Activity() {
         super.onCreate(savedInstanceState)
         status = body()
         action = button("", ::onAction)
-        open = button("Open Local Voice") {
+        open = button(getString(R.string.open)) {
             val pm = packageManager
             (pm.getLeanbackLaunchIntentForPackage(TARGET) ?: pm.getLaunchIntentForPackage(TARGET))
                 ?.let(::startActivity)
@@ -67,10 +68,9 @@ class InstallActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             val pad = dp(48)
             setPadding(pad, dp(32), pad, dp(32))
-            addView(label("Local Voice Setup", 34f))
+            addView(label("Coconut Voice Search Setup", 34f))
             addView(body().apply {
-                text = "Installs Local Voice in a way that lets you turn on its accessibility " +
-                    "service. You can uninstall this setup app afterwards."
+                text = getString(R.string.intro)
             })
             addView(status.apply { setPadding(0, dp(24), 0, dp(8)); setTextColor(Color.WHITE) })
             addView(action)
@@ -100,24 +100,20 @@ class InstallActivity : Activity() {
         action.isEnabled = true
         when {
             Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls() -> {
-                status.text = "Step 1: allow Local Voice Setup to install apps. Turn it on in the " +
-                    "next screen, then come back here."
-                action.text = "Allow installing"
+                status.text = getString(R.string.step_allow)
+                action.text = getString(R.string.allow)
             }
             !isInstalled() -> {
-                status.text = "Step 2: install Local Voice."
-                action.text = "Install Local Voice"
+                status.text = getString(R.string.step_install)
+                action.text = getString(R.string.install)
             }
             needsReinstall() -> {
-                status.text = "Local Voice is already installed, but it was installed directly from the " +
-                    "download, so Android won't let you turn on its accessibility service. Remove " +
-                    "that copy first, then install it again from here."
-                action.text = "Remove old copy"
+                status.text = getString(R.string.step_remove)
+                action.text = getString(R.string.remove)
             }
             else -> {
-                status.text = "✓ Local Voice is installed. Open it and follow its checklist — in " +
-                    "accessibility settings, Local Voice is at the very bottom of the list."
-                action.text = "Reinstall / update"
+                status.text = getString(R.string.installed)
+                action.text = getString(R.string.reinstall)
                 open.visibility = android.view.View.VISIBLE
                 open.requestFocus()
             }
@@ -129,8 +125,7 @@ class InstallActivity : Activity() {
             Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls() -> try {
                 startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
             } catch (e: ActivityNotFoundException) {
-                status.text = "Open Settings > Apps > Security & restrictions > Unknown sources and " +
-                    "turn on Local Voice Setup, then come back here."
+                status.text = getString(R.string.allow_manually)
             }
             isInstalled() && needsReinstall() ->
                 startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$TARGET")))
@@ -141,7 +136,7 @@ class InstallActivity : Activity() {
     private fun install() {
         installing = true
         action.isEnabled = false
-        status.text = "Installing… (about half a minute)"
+        status.text = getString(R.string.installing)
         Thread {
             try {
                 val installer = packageManager.packageInstaller
@@ -165,7 +160,7 @@ class InstallActivity : Activity() {
                 runOnUiThread {
                     installing = false
                     refresh()
-                    status.text = "Install failed: ${e.message}"
+                    status.text = getString(R.string.failed, e.message)
                 }
             }
         }.start()
@@ -187,7 +182,22 @@ class InstallActivity : Activity() {
     private fun button(text: String, onClick: () -> Unit) = Button(this).apply {
         this.text = text
         isAllCaps = false
+        // Seen from across the room: the selected button is white, all others dark.
+        val focused = intArrayOf(android.R.attr.state_focused)
+        setTextColor(ColorStateList(arrayOf(focused, intArrayOf()), intArrayOf(Color.BLACK, Color.WHITE)))
+        background = StateListDrawable().apply {
+            addState(focused, box(Color.WHITE))
+            addState(intArrayOf(), box(Color.parseColor("#1B2229")))
+        }
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+        ).apply { setMargins(0, dp(6), 0, dp(6)) }
         setOnClickListener { onClick() }
+    }
+
+    private fun box(fill: Int) = GradientDrawable().apply {
+        setColor(fill)
+        cornerRadius = dp(10).toFloat()
     }
 
     private fun label(text: String, sizeSp: Float) = TextView(this).apply {

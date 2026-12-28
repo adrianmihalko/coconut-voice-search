@@ -1,5 +1,5 @@
 #!/bin/sh
-# One-command setup over adb. Installs Local Voice and turns on everything it needs.
+# One-command setup over adb. Installs Coconut Voice Search and turns on everything it needs.
 #
 #   ./scripts/setup.sh [path/to/local-voice.apk]
 #
@@ -29,7 +29,7 @@ case "$current" in
 esac
 adb shell settings put secure accessibility_enabled 1
 
-echo "Setting Local Voice as the system speech recognizer"
+echo "Setting Coconut Voice Search as the system speech recognizer"
 adb shell settings put secure voice_recognition_service $RECOGNIZER
 
-echo "Done. Open Local Voice from the app list to check status and try it."
+echo "Done. Open Coconut Voice Search from the app list to check status and try it."

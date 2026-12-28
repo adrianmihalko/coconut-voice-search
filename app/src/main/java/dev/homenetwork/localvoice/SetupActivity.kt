@@ -2,232 +2,396 @@ package dev.homenetwork.localvoice
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.text.Editable
 import android.text.InputType
+import android.text.TextWatcher
 import android.util.TypedValue
-import android.view.KeyEvent
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
-import android.widget.Button
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
+import java.text.Collator
+import java.text.DateFormat
+import java.text.NumberFormat
+import java.util.Date
+import kotlin.concurrent.thread
 
-/** Launcher screen: a checklist of what Local Voice needs, plus a box to try it in. */
+/** The one screen: setup steps on the left, the API key and a box to try it in on the right. */
 class SetupActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
-    private lateinit var micStatus: TextView
-    private lateinit var a11yStatus: TextView
-    private lateinit var buttonStatus: TextView
-    private lateinit var onlineStatus: TextView
+    private lateinit var summary: TextView
+    private lateinit var help: TextView
+    private lateinit var micRow: Row
+    private lateinit var a11yRow: Row
+    private lateinit var buttonRow: Row
+    private lateinit var forgetRow: Row
+    private lateinit var languageRow: Row
+    private lateinit var creditsRow: Row
+    private lateinit var keyBox: EditText
+    private lateinit var tryBox: EditText
+    private lateinit var qrImage: ImageView
+    private lateinit var address: TextView
+    private var keyServer: KeyServer? = null
+    private var learning = false
+    private val refresher = Runnable { refresh() }
+    private val creditsLoader = Runnable { loadCredits() }
+    private val learnTimeout = Runnable {
+        stopLearning()
+        buttonRow.show(getString(R.string.button_nothing), WARN)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        micStatus = body()
-        a11yStatus = body()
-        buttonStatus = body()
-        onlineStatus = body()
-
-        val column = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = dp(48)
-            setPadding(pad, dp(32), pad, dp(32))
-            addView(label("Local Voice", 34f, Color.WHITE))
-            addView(body().apply {
-                text = "Hungarian voice search for the remote's mic button. What you say after pressing it " +
-                    "is sent to ElevenLabs to be recognized."
-            })
-            addView(section("1. Microphone", micStatus, button("Allow microphone") {
-                requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
-            }))
-            addView(section("2. Accessibility (mic button + typing)", a11yStatus, button("Open accessibility settings") {
-                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }))
-            addView(body().apply {
-                text = "Scroll all the way to the bottom of the list and turn on \"Local Voice\". If Android says \"Restricted setting\", this copy was " +
-                    "installed straight from the download, which Android blocks. Fix: open \"Local " +
-                    "Voice Setup\" (the download from the project page) — it removes this copy and " +
-                    "installs one you can turn on. On phones you can instead use app info below: " +
-                    "⋮ > Allow restricted settings."
-                setTextColor(Color.GRAY)
-            })
-            addView(button("Open app info") {
-                startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
-            })
-            addView(onlineSection())
-            addView(section("4. Mic button (only if pressing it does nothing)", buttonStatus,
-                button("Learn my mic button", ::learnMicButton)))
-            addView(label("Try it", 22f, Color.WHITE).apply { setPadding(0, dp(24), 0, dp(8)) })
-            addView(body().apply { text = "Select the box below, press the remote's mic button and say something. It stops when you do, or when you press the button again." })
-            addView(input("Your words appear here").apply {
-                inputType = InputType.TYPE_CLASS_TEXT
+        summary = text(18f, OK)
+        help = text(15f, MUTED)
+        micRow = Row(getString(R.string.mic), getString(R.string.mic_help)) {
+            requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
+        }
+        a11yRow = Row(getString(R.string.a11y), getString(R.string.a11y_help)) { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
+        buttonRow = Row(getString(R.string.button), getString(R.string.button_help), ::learnMicButton)
+        forgetRow = Row(getString(R.string.forget), getString(R.string.forget_help)) {
+            TextInjectionService.forgetKey(this)
+            buttonRow.view.requestFocus()
+            showLearnedKey()
+        }
+        languageRow = Row(getString(R.string.language), getString(R.string.language_help), ::chooseLanguage)
+        creditsRow = Row(getString(R.string.credits), getString(R.string.credits_help), ::loadCredits)
+        keyBox = input(getString(R.string.key_hint)).apply {
+            // Readable on purpose: a long key is hard to type unseen. Still not learned by keyboards.
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+            // Small enough to show a whole key.
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setPadding(dp(8), dp(12), dp(8), dp(12))
+            setText(RemoteEngine.key(context))
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) = Unit
+                override fun afterTextChanged(s: Editable) = keyEdited(s.toString().trim())
             })
         }
+        tryBox = input(getString(R.string.try_hint)).apply {
+            inputType = InputType.TYPE_CLASS_TEXT
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 24f)
+            minimumHeight = dp(68)
+            setPadding(dp(22), dp(12), dp(22), dp(12))
+        }
+        qrImage = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_XY }
+        address = text(15f, Color.WHITE)
+
+        val header = row().apply {
+            addView(ImageView(context).apply { setImageResource(R.drawable.icon) },
+                LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(14) })
+            addView(text(30f, Color.WHITE).apply { text = "Coconut Voice Search"; typeface = Typeface.DEFAULT_BOLD }, wide())
+            addView(summary)
+        }
+        val left = column().apply {
+            for (row in listOf(micRow, a11yRow, buttonRow, forgetRow, languageRow, creditsRow)) addView(row.view, spaced())
+        }
+        val keyPanel = column().apply {
+            background = box(PANEL, PANEL)
+            setPadding(dp(20), dp(16), dp(20), dp(16))
+            addView(heading(getString(R.string.key_title)))
+            addView(row().apply {
+                setPadding(0, dp(10), 0, dp(8))
+                addView(qrImage, LinearLayout.LayoutParams(dp(QR_DP), dp(QR_DP)))
+                addView(column().apply {
+                    setPadding(dp(18), 0, 0, 0)
+                    addView(text(15f, MUTED).apply {
+                        text = getString(R.string.key_free) + "\n\n" + getString(R.string.key_scan)
+                    })
+                    addView(address)
+                }, wide())
+            })
+            addView(keyBox, spaced())
+        }
+        val right = column().apply {
+            addView(keyPanel, spaced())
+            addView(help.apply { setPadding(dp(20), dp(8), dp(20), 0) })
+        }
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(Color.parseColor("#101418"))
-            addView(column)
+            setBackgroundColor(BACKGROUND)
+            isFillViewport = true
+            addView(column().apply {
+                setPadding(dp(48), dp(28), dp(48), dp(24))
+                addView(header)
+                addView(row().apply {
+                    gravity = Gravity.TOP
+                    setPadding(0, dp(18), 0, 0)
+                    addView(left, wide())
+                    addView(right, wide().apply { marginStart = dp(28) })
+                }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f))
+                addView(tryBox, spaced().apply { topMargin = dp(12) })
+            })
         })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        keyServer = KeyServer(
+            context = this,
+            onAddress = { url -> runOnUiThread { showAddress(url) } },
+            onKey = { key -> runOnUiThread { keyBox.setText(key) } },
+        ).also { it.start() }
+        loadCredits()
     }
 
     override fun onResume() {
         super.onResume()
-        showLearnedKey()
-        showOnline()
+        if (!learning) showLearnedKey()
+        showLanguage()
         refresh()
+        if (currentFocus == null) (if (isReady()) tryBox else firstToDo()).requestFocus()
     }
 
     override fun onPause() {
         super.onPause()
-        TextInjectionService.instance?.stopLearning()
-        main.removeCallbacksAndMessages(null)
+        // Learning goes on: the mic button itself can pause this screen for a moment.
+        main.removeCallbacks(refresher)
     }
 
-    private fun onlineSection(): View {
-        val key = input("ElevenLabs API key").apply {
-            // Readable on purpose: a long key is hard to type unseen. Still not learned by keyboards.
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-            setText(RemoteEngine.key(context))
+    override fun onStop() {
+        super.onStop()
+        stopLearning()
+        main.removeCallbacks(creditsLoader)
+        keyServer?.stop()
+        keyServer = null
+    }
+
+    private fun micAllowed() =
+        checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+    private fun a11yOn() = TextInjectionService.instance != null
+
+    private fun isReady() = micAllowed() && a11yOn() && RemoteEngine.hasKey(this)
+
+    private fun firstToDo() = if (!micAllowed()) micRow.view else if (!a11yOn()) a11yRow.view else keyBox
+
+    private fun refresh() {
+        micRow.show(getString(if (micAllowed()) R.string.mic_allowed else R.string.mic_allow), if (micAllowed()) OK else WARN)
+        a11yRow.show(getString(if (a11yOn()) R.string.a11y_on else R.string.a11y_turn_on), if (a11yOn()) OK else WARN)
+        val ready = isReady()
+        summary.setText(
+            when {
+                ready -> R.string.ready
+                !micAllowed() -> R.string.next_mic
+                !a11yOn() -> R.string.next_a11y
+                else -> R.string.next_key
+            }
+        )
+        summary.setTextColor(if (ready) OK else WARN)
+        main.removeCallbacks(refresher)
+        main.postDelayed(refresher, 1000)
+    }
+
+    /** Whatever is in the box is the key: typing saves it, emptying the box removes it. */
+    private fun keyEdited(key: String) {
+        main.removeCallbacks(creditsLoader)
+        if (key.isEmpty()) RemoteEngine.removeKey(this)
+        else if (RemoteEngine.isValidKey(key)) RemoteEngine.saveKey(this, key)
+        else {
+            creditsRow.show(getString(R.string.key_odd), WARN)
+            return
         }
-        return section("3. ElevenLabs API key", onlineStatus, null).apply {
-            addView(body().apply {
-                text = "Use your own key. It is stored only on this device."
-            })
-            addView(key)
-            addView(button("Save key") {
-                val value = key.text.toString().trim()
-                // Anything else can't be sent as a header; the usual cause is a stray character.
-                if (value.isEmpty() || value.any { it !in '!'..'~' }) {
-                    Toast.makeText(context, "Enter a valid API key first", Toast.LENGTH_LONG).show()
-                } else {
-                    RemoteEngine.saveKey(context, value)
-                    showOnline()
-                }
-            })
-            addView(button("Remove key") {
-                RemoteEngine.removeKey(context)
-                key.text.clear()
-                showOnline()
-            })
+        refresh()
+        creditsRow.show("…", MUTED)
+        main.postDelayed(creditsLoader, 1000) // once typing pauses
+    }
+
+    /** Also tells whether the key works at all. */
+    private fun loadCredits() {
+        val key = RemoteEngine.key(this)
+        if (key.isEmpty()) {
+            creditsRow.show(getString(R.string.key_none), WARN)
+            return
+        }
+        creditsRow.show(getString(R.string.credits_checking), MUTED)
+        thread {
+            val result = runCatching { RemoteEngine.credits(this, key) }
+            runOnUiThread {
+                if (key != RemoteEngine.key(this)) return@runOnUiThread // edited meanwhile
+                result.onSuccess { credits ->
+                    val number = NumberFormat.getIntegerInstance()
+                    val renews = credits.renewsAt?.let {
+                        "\n" + getString(R.string.credits_renew, DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)))
+                    }.orEmpty()
+                    creditsRow.show(
+                        getString(R.string.credits_left, number.format(credits.left), number.format(credits.limit)) + renews,
+                        if (credits.left > 0) OK else WARN,
+                    )
+                }.onFailure { creditsRow.show(it.message.orEmpty(), WARN) }
+            }
         }
     }
 
-    private fun showOnline() {
-        onlineStatus.text = if (RemoteEngine.hasKey(this)) "✓ Key saved" else "✗ No key yet"
+    private fun showLanguage() =
+        languageRow.show(SpeechLanguage.name(this, SpeechLanguage.current(this)), OK)
+
+    private fun chooseLanguage() {
+        val device = SpeechLanguage.ofDevice()
+        val choices = buildList<Pair<String?, String>> {
+            if (device != SpeechLanguage.AUTOMATIC) {
+                add(null to getString(R.string.language_device, SpeechLanguage.name(this@SetupActivity, device)))
+            }
+            add(SpeechLanguage.AUTOMATIC to getString(R.string.language_auto))
+            addAll(SpeechLanguage.codes.map { it to SpeechLanguage.name(this@SetupActivity, it) }
+                .sortedWith(compareBy(Collator.getInstance()) { it.second }))
+        }
+        val chosen = SpeechLanguage.chosen(this)
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.language)
+            .setSingleChoiceItems(
+                choices.map { it.second }.toTypedArray(),
+                choices.indexOfFirst { it.first == chosen }.coerceAtLeast(0),
+            ) { dialog, index ->
+                SpeechLanguage.choose(this, choices[index].first)
+                showLanguage()
+                dialog.dismiss()
+            }
+            .show()
+            .listView.selector = ColorDrawable(SELECTED)
+    }
+
+    private fun showAddress(url: String?) {
+        qrImage.visibility = if (url == null) View.GONE else View.VISIBLE
+        address.text = url?.removePrefix("http://") ?: getString(R.string.no_network)
+        if (url == null) return
+        val modules = QrCode.encode(url)
+        val side = QrCode.SIZE + 2 * QR_MARGIN
+        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.RGB_565)
+        bitmap.eraseColor(Color.WHITE)
+        for (y in modules.indices) for (x in modules.indices) {
+            if (modules[y][x]) bitmap.setPixel(x + QR_MARGIN, y + QR_MARGIN, Color.BLACK)
+        }
+        qrImage.setImageDrawable(BitmapDrawable(resources, bitmap).apply { isFilterBitmap = false })
     }
 
     private fun learnMicButton() {
         val service = TextInjectionService.instance
         if (service == null) {
-            buttonStatus.text = "Turn on accessibility (step 2) first."
+            buttonRow.show(getString(R.string.button_a11y_first), WARN)
             return
         }
-        buttonStatus.text = "Press your remote's mic button now…"
-        val timeout = Runnable {
-            service.stopLearning()
-            buttonStatus.text = "No button detected. On this device the mic button may not reach apps."
+        stopLearning()
+        buttonRow.show(getString(R.string.button_press), WARN)
+        learning = true
+        main.postDelayed(learnTimeout, LEARN_TIMEOUT_MS)
+        service.learnMicButton {
+            stopLearning()
+            showLearnedKey()
         }
-        main.postDelayed(timeout, LEARN_TIMEOUT_MS)
-        service.learnMicButton { keyCode ->
-            main.removeCallbacks(timeout)
-            buttonStatus.text = "✓ Learned ${KeyEvent.keyCodeToString(keyCode)}. Try it below."
-        }
+    }
+
+    private fun stopLearning() {
+        learning = false
+        main.removeCallbacks(learnTimeout)
+        TextInjectionService.instance?.stopLearning()
     }
 
     private fun showLearnedKey() {
         val key = TextInjectionService.learnedKey(this)
-        buttonStatus.text = if (key == KeyEvent.KEYCODE_UNKNOWN) {
-            "Standard mic buttons work automatically."
-        } else {
-            "✓ Using ${KeyEvent.keyCodeToString(key)} as the mic button"
+        val learned = key != KeyEvent.KEYCODE_UNKNOWN
+        val name = KeyEvent.keyCodeToString(key).removePrefix("KEYCODE_").replace('_', ' ').lowercase()
+        buttonRow.show(if (learned) getString(R.string.button_extra, name) else getString(R.string.button_standard), OK)
+        forgetRow.view.visibility = if (learned) View.VISIBLE else View.GONE
+    }
+
+    /** A selectable line with its state on the right; explains itself in [help] while selected. */
+    private inner class Row(title: String, explanation: String, onClick: () -> Unit) {
+        private val state = text(15f, MUTED).apply { gravity = Gravity.END }
+        val view: LinearLayout = row().apply {
+            isFocusable = true
+            isClickable = true
+            minimumHeight = dp(52)
+            setPadding(dp(16), dp(6), dp(16), dp(6))
+            background = focusable(box(PANEL, PANEL), box(Color.WHITE, Color.WHITE))
+            addView(text(18f, Color.WHITE).apply { text = title; followFocus(Color.WHITE) })
+            addView(state, wide().apply { marginStart = dp(12) })
+            setOnClickListener { onClick() }
+            setOnFocusChangeListener { _, focused -> help.text = if (focused) explanation else "" }
+        }
+
+        fun show(value: String, color: Int) {
+            state.text = value
+            state.followFocus(color)
         }
     }
 
-    private fun refresh() {
-        val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        micStatus.text = if (mic) "✓ Allowed" else "✗ Not allowed yet"
-        a11yStatus.text = if (TextInjectionService.instance != null) "✓ On" else "✗ Off"
-        main.postDelayed(::refresh, 1000)
-    }
-
-    private fun section(title: String, status: TextView, action: View?) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        setPadding(0, dp(24), 0, 0)
-        addView(label(title, 22f, Color.WHITE))
-        addView(status)
-        action?.let(::addView)
-    }
-
-    private fun button(text: String, onClick: () -> Unit) = Button(this).apply {
-        this.text = text
-        isAllCaps = false
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-        // Seen from across the room: the selected button is white, all others dark.
-        setTextColor(ColorStateList(
-            arrayOf(FOCUSED, PRESSED, intArrayOf()),
-            intArrayOf(Color.BLACK, Color.BLACK, Color.WHITE),
-        ))
-        background = StateListDrawable().apply {
-            addState(FOCUSED, box(Color.WHITE, Color.WHITE))
-            addState(PRESSED, box(Color.WHITE, Color.WHITE))
-            addState(intArrayOf(), box(DARK, DARK))
-        }
-        stateListAnimator = null
-        layoutParams = spaced()
-        setOnClickListener { onClick() }
+    /** Black while the row around it is selected (white), [color] otherwise. */
+    private fun TextView.followFocus(color: Int) {
+        isDuplicateParentStateEnabled = true
+        setTextColor(ColorStateList(arrayOf(FOCUSED, intArrayOf()), intArrayOf(Color.BLACK, color)))
     }
 
     private fun input(hint: String) = EditText(this).apply {
         this.hint = hint
+        isSingleLine = true
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         setTextColor(Color.WHITE)
-        setHintTextColor(Color.GRAY)
-        background = StateListDrawable().apply {
-            addState(FOCUSED, box(Color.BLACK, Color.WHITE))
-            addState(intArrayOf(), box(Color.BLACK, Color.DKGRAY))
-        }
-        setPadding(dp(16), dp(12), dp(16), dp(12))
-        layoutParams = spaced()
+        setHintTextColor(MUTED)
+        background = focusable(box(BACKGROUND, BORDER), box(BACKGROUND, Color.WHITE))
+        setPadding(dp(14), dp(10), dp(14), dp(10))
     }
 
-    private fun box(fill: Int, border: Int) = GradientDrawable().apply {
-        setColor(fill)
-        setStroke(dp(3), border)
-        cornerRadius = dp(8).toFloat()
-    }
+    private fun heading(value: String) = text(18f, Color.WHITE).apply { text = value }
 
-    private fun spaced() = LinearLayout.LayoutParams(
-        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-    ).apply { setMargins(0, dp(6), 0, dp(6)) }
-
-    private fun label(text: String, sizeSp: Float, color: Int) = TextView(this).apply {
-        this.text = text
+    private fun text(sizeSp: Float, color: Int) = TextView(this).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, sizeSp)
         setTextColor(color)
     }
 
-    private fun body() = TextView(this).apply {
-        setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-        setTextColor(Color.LTGRAY)
-        gravity = Gravity.START
+    private fun column() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+    private fun row() = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+
+    private fun wide() = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+
+    private fun spaced() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+    ).apply { setMargins(0, dp(4), 0, dp(4)) }
+
+    private fun focusable(normal: GradientDrawable, focused: GradientDrawable) = StateListDrawable().apply {
+        addState(FOCUSED, focused)
+        addState(intArrayOf(), normal)
+    }
+
+    private fun box(fill: Int, border: Int) = GradientDrawable().apply {
+        setColor(fill)
+        setStroke(dp(2), border)
+        cornerRadius = dp(10).toFloat()
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     companion object {
         private val FOCUSED = intArrayOf(android.R.attr.state_focused)
-        private val PRESSED = intArrayOf(android.R.attr.state_pressed)
-        private val DARK = Color.parseColor("#2A333B")
+        private val BACKGROUND = Color.parseColor("#0E1216")
+        private val PANEL = Color.parseColor("#1B2229")
+        private val BORDER = Color.parseColor("#46525D")
+        private val MUTED = Color.parseColor("#A9B4BE")
+        private val OK = Color.parseColor("#7FDB9A")
+        private val WARN = Color.parseColor("#FFC462")
+        private val SELECTED = Color.parseColor("#2F6FED")
+        private const val QR_DP = 148
+        private const val QR_MARGIN = 4 // modules of white the standard asks for
         private const val REQUEST_MIC = 1
         private const val LEARN_TIMEOUT_MS = 10_000L
     }

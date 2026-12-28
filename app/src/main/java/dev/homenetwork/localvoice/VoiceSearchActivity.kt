@@ -14,9 +14,9 @@ class VoiceSearchActivity : Activity() {
         super.onCreate(savedInstanceState)
         val service = TextInjectionService.instance
         if (service != null) {
-            service.listenAndType()
+            service.onVoiceSearchRequest()
         } else {
-            Toast.makeText(this, "Turn on Local Voice in Settings > Accessibility", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.turn_on_a11y, Toast.LENGTH_LONG).show()
         }
         finish()
     }

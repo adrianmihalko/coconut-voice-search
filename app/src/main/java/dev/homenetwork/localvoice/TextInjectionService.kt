@@ -22,19 +22,30 @@ class TextInjectionService : AccessibilityService() {
 
     private var listener: Listener? = null
     private var listenStarted = 0L
-    private var learning: ((Int) -> Unit)? = null
+    private var learning: (() -> Unit)? = null
 
     override fun onServiceConnected() {
         instance = this
     }
 
     /** Treats the next non-navigation key from the remote as its mic button and remembers it. */
-    fun learnMicButton(onLearned: (Int) -> Unit) {
+    fun learnMicButton(onLearned: () -> Unit) {
         learning = onLearned
     }
 
     fun stopLearning() {
         learning = null
+    }
+
+    /**
+     * The mic button arrived as Android's voice search request instead of as a key, which
+     * is how it comes on boxes where Android handles the button itself.
+     */
+    fun onVoiceSearchRequest() {
+        val onLearned = learning ?: return listenAndType()
+        learning = null
+        forgetKey(this)
+        onLearned()
     }
 
     override fun onDestroy() {
@@ -61,7 +72,7 @@ class TextInjectionService : AccessibilityService() {
             onReady = {},
             onFinal = { text ->
                 main.post {
-                    if (text.isEmpty()) toast("Didn't catch that") else insertWhenReady(text)
+                    if (text.isEmpty()) toast(getString(R.string.not_caught)) else insertWhenReady(text)
                 }
             },
             onError = { message, _ -> main.post { toast(message) } },
@@ -81,8 +92,10 @@ class TextInjectionService : AccessibilityService() {
             if (event.keyCode in NAVIGATION_KEYS) return false
             if (event.action == KeyEvent.ACTION_DOWN) {
                 learning = null
-                prefs(this).edit().putInt(PREF_LEARNED_KEY, event.keyCode).apply()
-                main.post { onLearned(event.keyCode) }
+                // Standard mic buttons work anyway; learning one just drops an earlier choice.
+                if (event.keyCode in MIC_KEYS) forgetKey(this)
+                else prefs(this).edit().putInt(PREF_LEARNED_KEY, event.keyCode).apply()
+                main.post { onLearned() }
             }
             return true
         }
@@ -103,7 +116,7 @@ class TextInjectionService : AccessibilityService() {
             when {
                 insert(text) -> Unit
                 attempt < MAX_ATTEMPTS -> insertWhenReady(text, attempt + 1)
-                else -> toast("Heard: $text (no text box on screen)")
+                else -> toast(getString(R.string.heard, text))
             }
         }, RETRY_DELAY_MS)
     }
@@ -166,6 +179,8 @@ class TextInjectionService : AccessibilityService() {
         /** The mic key learned on the setup screen, or KEYCODE_UNKNOWN. */
         fun learnedKey(context: Context) =
             prefs(context).getInt(PREF_LEARNED_KEY, KeyEvent.KEYCODE_UNKNOWN)
+
+        fun forgetKey(context: Context) = prefs(context).edit().remove(PREF_LEARNED_KEY).apply()
 
         @Volatile
         var instance: TextInjectionService? = null
