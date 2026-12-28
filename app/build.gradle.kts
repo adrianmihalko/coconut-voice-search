@@ -18,12 +18,14 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.homenetwork.localvoice"
+        applicationId = "io.github.adrianmihalko.coconutvoicesearch"
         minSdk = 24
         targetSdk = 34
-        versionCode = 6
-        versionName = "0.2.0"
+        versionCode = 7
+        versionName = "0.2.1"
     }
+
+    sourceSets["main"].java.srcDir(rootProject.file("shared"))
 
     signingConfigs {
         if (signingProps != null) {

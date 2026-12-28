@@ -10,7 +10,7 @@
     <string name="mic_allowed">Allowed</string>
     <string name="mic_allow">Allow</string>
     <string name="a11y">Accessibility</string>
-    <string name="a11y_help">Needed to type for you. Coconut Voice Search is at the very bottom of the list. If it turns itself off again, reinstall it with Coconut Voice Search Setup.</string>
+    <string name="a11y_help">Needed to type for you. Coconut Voice Search is at the very bottom of the list. If it turns itself off again, reinstall it with Coconut Installer.</string>
     <string name="a11y_on">On</string>
     <string name="a11y_turn_on">Turn on</string>
     <string name="button">Mic button</string>
@@ -63,4 +63,15 @@
     <string name="apps_open">“%s” opens</string>
     <string name="language_device">TV language (%s)</string>
     <string name="language_auto">Automatic</string>
+    <string name="update_check">%s · Update</string>
+    <string name="update_help">Looks for a new version on GitHub and installs it. Your settings are kept.</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_none">%s · Up to date</string>
+    <string name="update_installing">Downloading %s…</string>
+    <string name="update_failed">Update failed. Try again</string>
+    <string name="update_allow">Turn on Coconut Voice Search here, go back, and press Update again</string>
+    <string name="installer_title">Delete Coconut Installer?</string>
+    <string name="installer_message">Coconut Voice Search is installed, so the installer is no longer needed. Updates work without it.</string>
+    <string name="installer_delete">Delete</string>
+    <string name="installer_keep">Keep</string>
 </resources>

@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="intro">Úgy telepíti a Coconut Voice Search appot, hogy a kisegítő szolgáltatása bekapcsolható legyen. Ezt a telepítőt utána törölheted.</string>
-    <string name="open">Coconut Voice Search megnyitása</string>
-    <string name="failed">A telepítés nem sikerült: %s</string>
-    <string name="step_allow">1. lépés: engedélyezd, hogy a Coconut Voice Search Setup alkalmazásokat telepítsen. Kapcsold be a következő képernyőn, majd gyere vissza ide.</string>
-    <string name="allow">Telepítés engedélyezése</string>
-    <string name="step_install">2. lépés: telepítsd a Coconut Voice Search appot.</string>
-    <string name="install">Coconut Voice Search telepítése</string>
-    <string name="step_remove">A Coconut Voice Search már telepítve van, de közvetlenül a letöltött fájlból, ezért az Android nem engedi bekapcsolni a kisegítő szolgáltatását. Előbb töröld azt a példányt, majd telepítsd újra innen.</string>
-    <string name="remove">Régi példány törlése</string>
-    <string name="installed">✓ A Coconut Voice Search telepítve van. Nyisd meg, és kövesd a lépéseit. A kisegítő lehetőségeknél a Coconut Voice Search a lista legalján van.</string>
-    <string name="reinstall">Újratelepítés / frissítés</string>
-    <string name="allow_manually">Nyisd meg: Beállítások > Alkalmazások > Biztonság és korlátozások > Ismeretlen források, kapcsold be a Coconut Voice Search Setup appot, majd gyere vissza ide.</string>
-    <string name="installing">Telepítés…</string>
+    <string name="allow_help">A Coconut Voice Search telepítéséhez az Android egyszer engedélyt kér. A következő képernyőn keresd meg a listában a Coconut Installert, kapcsold be, majd lépj vissza.</string>
+    <string name="allow">Tovább</string>
+    <string name="allow_manually">Nyisd meg: Beállítások > Alkalmazások > Biztonság és korlátozások > Ismeretlen források, kapcsold be a Coconut Installert, majd gyere vissza ide.</string>
+    <string name="installing">A Coconut Voice Search telepítése…</string>
+    <string name="not_installed">A Coconut Voice Search még nincs telepítve.</string>
+    <string name="install">Telepítés</string>
+    <string name="installed">A Coconut Voice Search telepítve van.</string>
+    <string name="open">Megnyitás</string>
+    <string name="remove_help">A tévén lévő Coconut Voice Search közvetlenül egy fájlból lett telepítve, ezért az Android nem engedi, hogy írjon helyetted. Előbb töröld, utána a telepítő jól teszi fel.</string>
+    <string name="remove">Törlés</string>
 </resources>

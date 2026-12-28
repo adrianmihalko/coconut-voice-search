@@ -14,6 +14,8 @@ import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -30,6 +32,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
+import dev.homenetwork.localvoice.shared.ApkInstaller
 import java.text.Collator
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -40,6 +44,8 @@ import kotlin.concurrent.thread
 class SetupActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private lateinit var summary: TextView
+    private lateinit var version: TextView
+    private lateinit var installer: ApkInstaller
     private lateinit var help: TextView
     private lateinit var micRow: Row
     private lateinit var a11yRow: Row
@@ -64,7 +70,18 @@ class SetupActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installer = ApkInstaller(this, packageName)
         summary = text(18f, OK)
+        version = text(15f, MUTED).apply {
+            isFocusable = true
+            isClickable = true
+            setPadding(dp(14), dp(8), dp(14), dp(8))
+            background = focusable(box(BACKGROUND, BACKGROUND), box(Color.WHITE, Color.WHITE))
+            setTextColor(ColorStateList(arrayOf(FOCUSED, intArrayOf()), intArrayOf(Color.BLACK, MUTED)))
+            text = getString(R.string.update_check, installedVersion())
+            setOnClickListener { update() }
+            setOnFocusChangeListener { _, focused -> help.text = if (focused) getString(R.string.update_help) else "" }
+        }
         help = text(15f, MUTED)
         micRow = Row(getString(R.string.mic), getString(R.string.mic_help)) {
             requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
@@ -105,8 +122,9 @@ class SetupActivity : Activity() {
         val header = row().apply {
             addView(ImageView(context).apply { setImageResource(R.drawable.icon) },
                 LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(14) })
-            addView(text(30f, Color.WHITE).apply { text = "Coconut Voice Search"; typeface = Typeface.DEFAULT_BOLD }, wide())
-            addView(summary)
+            addView(text(30f, Color.WHITE).apply { text = "Coconut Voice Search"; typeface = Typeface.DEFAULT_BOLD })
+            addView(version, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(14) })
+            addView(summary.apply { gravity = Gravity.END }, wide())
         }
         val left = column().apply {
             for (row in listOf(micRow, a11yRow, buttonRow, forgetRow, languageRow, othersRow, appsRow, creditsRow)) addView(row.view, spaced())
@@ -149,6 +167,11 @@ class SetupActivity : Activity() {
         })
     }
 
+    override fun onDestroy() {
+        installer.close()
+        super.onDestroy()
+    }
+
     override fun onStart() {
         super.onStart()
         showReplacements()
@@ -165,6 +188,7 @@ class SetupActivity : Activity() {
         if (!learning) showLearnedKey()
         showLanguage()
         refresh()
+        offerToDeleteInstaller()
         if (currentFocus == null) (if (isReady()) tryBox else firstToDo()).requestFocus()
     }
 
@@ -180,6 +204,53 @@ class SetupActivity : Activity() {
         main.removeCallbacks(creditsLoader)
         keyServer?.stop()
         keyServer = null
+    }
+
+    /** The installer has nothing left to do once this app runs, so offer to delete it, once. */
+    private fun offerToDeleteInstaller() {
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        val app = "$packageName.installer"
+        val present = runCatching { packageManager.getPackageInfo(app, 0) }.isSuccess
+        if (!present || prefs.getBoolean(PREF_INSTALLER_OFFERED, false)) return
+        prefs.edit().putBoolean(PREF_INSTALLER_OFFERED, true).apply()
+        AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.installer_title)
+            .setMessage(R.string.installer_message)
+            .setPositiveButton(R.string.installer_delete) { _, _ ->
+                startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$app")))
+            }
+            .setNegativeButton(R.string.installer_keep, null)
+            .show()
+    }
+
+    private fun installedVersion() = packageManager.getPackageInfo(packageName, 0).versionName.orEmpty()
+
+    /** Looks for a newer version and installs it. Android restarts the app when it is done. */
+    private fun update() {
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            Toast.makeText(this, R.string.update_allow, Toast.LENGTH_LONG).show()
+            runCatching { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+            return
+        }
+        version.isEnabled = false
+        version.setText(R.string.update_checking)
+        fun done(message: String) = runOnUiThread {
+            version.text = message
+            version.isEnabled = true
+        }
+        thread {
+            runCatching {
+                val tag = Updater.newerThan(installedVersion())
+                if (tag == null) {
+                    done(getString(R.string.update_none, installedVersion()))
+                } else {
+                    runOnUiThread { version.text = getString(R.string.update_installing, tag) }
+                    Updater.download(tag) { apk ->
+                        installer.install(apk) { error -> if (error != null) done(getString(R.string.update_failed)) }
+                    }
+                }
+            }.onFailure { done(getString(R.string.update_failed)) }
+        }
     }
 
     private fun micAllowed() =
@@ -460,6 +531,7 @@ class SetupActivity : Activity() {
         const val KEY_INPUT_TYPE =
             InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
 
+        private const val PREF_INSTALLER_OFFERED = "installer_offered"
         private val FOCUSED = intArrayOf(android.R.attr.state_focused)
         private val BACKGROUND = Color.parseColor("#0E1216")
         private val PANEL = Color.parseColor("#1B2229")

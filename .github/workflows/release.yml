@@ -51,7 +51,7 @@ jobs:
       - name: Rename APKs
         run: |
           mkdir dist
-          # coconut-voice-search.apk = Coconut Voice Search Setup (installs the app so its accessibility service
+          # coconut-voice-search.apk = Coconut Installer (installs the app so its accessibility service
           # can be turned on); coconut-voice-search-app.apk = the bare app, for adb.
           cp installer/build/outputs/apk/release/installer-release.apk dist/coconut-voice-search.apk
           cp app/build/outputs/apk/release/app-release.apk dist/coconut-voice-search-app.apk
@@ -73,4 +73,4 @@ jobs:
           fi
           gh release create "$VERSION" dist/* --target "$GITHUB_SHA" \
             --title "Coconut Voice Search $VERSION" \
-            --notes "Install coconut-voice-search.apk (Coconut Voice Search Setup) on the TV, open it and press Install. coconut-voice-search-app.apk is the bare app for adb installs. See the README. SHA256SUMS.txt lists checksums."
+            --notes "Install coconut-voice-search.apk (Coconut Installer) on the TV, and open it; it installs the app. coconut-voice-search-app.apk is the bare app for adb installs. See the README. SHA256SUMS.txt lists checksums."

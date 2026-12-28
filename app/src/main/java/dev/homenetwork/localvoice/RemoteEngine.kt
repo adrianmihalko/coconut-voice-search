@@ -9,7 +9,7 @@ import java.util.UUID
 
 /**
  * Speech recognition by ElevenLabs Scribe v3, with the API key the user enters on the
- * setup screen. The only code that uses the network, and only after a mic button press.
+ * setup screen. Nothing is recorded or sent until the mic button is pressed.
  */
 object RemoteEngine {
     private const val ENDPOINT = "https://api.elevenlabs.io/v1/speech-to-text"

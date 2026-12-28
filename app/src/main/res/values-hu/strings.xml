@@ -10,7 +10,7 @@
     <string name="mic_allowed">Engedélyezve</string>
     <string name="mic_allow">Engedélyezd</string>
     <string name="a11y">Kisegítő szolgáltatás</string>
-    <string name="a11y_help">Ez írja be helyetted a szöveget. A Coconut Voice Search a lista legalján van. Ha magától visszakapcsol, telepítsd újra a Coconut Voice Search Setup alkalmazással.</string>
+    <string name="a11y_help">Ez írja be helyetted a szöveget. A Coconut Voice Search a lista legalján van. Ha magától visszakapcsol, telepítsd újra a Coconut Installerrel.</string>
     <string name="a11y_on">Bekapcsolva</string>
     <string name="a11y_turn_on">Kapcsold be</string>
     <string name="button">Mikrofongomb</string>
@@ -63,4 +63,15 @@
     <string name="apps_open">„%s” – ez nyíljon meg</string>
     <string name="language_device">A tévé nyelve (%s)</string>
     <string name="language_auto">Automatikus</string>
+    <string name="update_check">%s · Frissítés</string>
+    <string name="update_help">Új verziót keres a GitHubon, és telepíti. A beállításaid megmaradnak.</string>
+    <string name="update_checking">Keresés…</string>
+    <string name="update_none">%s · Ez a legújabb</string>
+    <string name="update_installing">%s letöltése…</string>
+    <string name="update_failed">Nem sikerült. Próbáld újra</string>
+    <string name="update_allow">Itt kapcsold be a Coconut Voice Search appot, lépj vissza, és nyomd meg újra a Frissítést</string>
+    <string name="installer_title">Törlöd a Coconut Installert?</string>
+    <string name="installer_message">A Coconut Voice Search telepítve van, a telepítőre már nincs szükség. A frissítés nélküle is működik.</string>
+    <string name="installer_delete">Törlés</string>
+    <string name="installer_keep">Maradjon</string>
 </resources>

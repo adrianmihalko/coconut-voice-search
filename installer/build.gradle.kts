@@ -12,24 +12,23 @@ val signingProps = (System.getenv("LOCAL_VOICE_SIGNING")
     .takeIf { it.isFile }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
-// "Coconut Voice Search Setup": carries the Coconut Voice Search APK and installs it through a PackageInstaller
-// session. Android 13+ marks apps opened from a downloaded file (e.g. via Downloader) as
-// "restricted" and Android TV has no switch to lift that, which leaves the accessibility
-// service impossible to turn on. Session installs are not restricted.
+// "Coconut Installer": carries the app and installs it; shared/ApkInstaller.kt says why.
 android {
     namespace = "dev.homenetwork.localvoice.installer"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "dev.homenetwork.localvoice.installer"
+        applicationId = "io.github.adrianmihalko.coconutvoicesearch.installer"
         minSdk = 24
         targetSdk = 34
         // Keep in step with app/build.gradle.kts.
-        versionCode = 6
-        versionName = "0.2.0"
+        versionCode = 7
+        versionName = "0.2.1"
     }
 
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("bundled"))
+
+    sourceSets["main"].java.srcDir(rootProject.file("shared"))
 
     signingConfigs {
         if (signingProps != null) {
@@ -61,10 +60,10 @@ android {
     androidResources { noCompress += "apk" }
 }
 
-val copyLocalVoice = tasks.register<Copy>("copyLocalVoice") {
+val bundleApp = tasks.register<Sync>("bundleApp") {
     dependsOn(":app:assembleRelease")
     from(project(":app").layout.buildDirectory.file("outputs/apk/release/app-release.apk"))
     into(layout.buildDirectory.dir("bundled"))
-    rename { "local-voice.apk" }
+    rename { "app.apk" }
 }
-tasks.named("preBuild") { dependsOn(copyLocalVoice) }
+tasks.named("preBuild") { dependsOn(bundleApp) }

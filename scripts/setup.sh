@@ -6,9 +6,9 @@
 # With no APK path it only configures an already-installed app.
 # Requires adb connected to the TV (Developer options > USB or Wireless debugging).
 set -e
-PKG=dev.homenetwork.localvoice
-A11Y=$PKG/.TextInjectionService
-RECOGNIZER=$PKG/.LocalRecognitionService
+PKG=io.github.adrianmihalko.coconutvoicesearch
+A11Y=$PKG/dev.homenetwork.localvoice.TextInjectionService
+RECOGNIZER=$PKG/dev.homenetwork.localvoice.LocalRecognitionService
 
 adb get-state >/dev/null 2>&1 || { echo "No device: connect adb to the TV first."; exit 1; }
 

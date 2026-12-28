@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="intro">Installs Coconut Voice Search in a way that lets you turn on its accessibility service. You can uninstall this setup app afterwards.</string>
-    <string name="open">Open Coconut Voice Search</string>
-    <string name="failed">Install failed: %s</string>
-    <string name="step_allow">Step 1: allow Coconut Voice Search Setup to install apps. Turn it on in the next screen, then come back here.</string>
-    <string name="allow">Allow installing</string>
-    <string name="step_install">Step 2: install Coconut Voice Search.</string>
-    <string name="install">Install Coconut Voice Search</string>
-    <string name="step_remove">Coconut Voice Search is already installed, but it was installed directly from the download, so Android won\'t let you turn on its accessibility service. Remove that copy first, then install it again from here.</string>
-    <string name="remove">Remove old copy</string>
-    <string name="installed">✓ Coconut Voice Search is installed. Open it and follow its steps. In accessibility settings, Coconut Voice Search is at the very bottom of the list.</string>
-    <string name="reinstall">Reinstall / update</string>
-    <string name="allow_manually">Open Settings > Apps > Security &amp; restrictions > Unknown sources and turn on Coconut Voice Search Setup, then come back here.</string>
-    <string name="installing">Installing…</string>
+    <string name="allow_help">To install Coconut Voice Search, Android needs your permission once. On the next screen, find Coconut Installer in the list, turn it on, then go back.</string>
+    <string name="allow">Continue</string>
+    <string name="allow_manually">Open Settings > Apps > Security &amp; restrictions > Unknown sources, turn on Coconut Installer, then come back here.</string>
+    <string name="installing">Installing Coconut Voice Search…</string>
+    <string name="not_installed">Coconut Voice Search isn\'t installed yet.</string>
+    <string name="install">Install</string>
+    <string name="installed">Coconut Voice Search is installed.</string>
+    <string name="open">Open</string>
+    <string name="remove_help">The Coconut Voice Search on this TV was installed straight from a file, so Android won\'t let it type for you. Remove it first; then it is installed the right way.</string>
+    <string name="remove">Remove</string>
 </resources>
