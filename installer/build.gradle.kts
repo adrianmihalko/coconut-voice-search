@@ -6,15 +6,15 @@ plugins {
 }
 
 // Same signing setup as :app (see app/build.gradle.kts).
-val signingProps = (System.getenv("LOCAL_VOICE_SIGNING")
-    ?: "${System.getProperty("user.home")}/dev/local-voice-signing/signing.properties")
+val signingProps = (System.getenv("COCONUT_SIGNING")
+    ?: "${System.getProperty("user.home")}/.config/coconut-voice-search-signing/signing.properties")
     .let(::File)
     .takeIf { it.isFile }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 // "Coconut Installer": carries the app and installs it; shared/ApkInstaller.kt says why.
 android {
-    namespace = "dev.homenetwork.localvoice.installer"
+    namespace = "io.github.adrianmihalko.coconutvoicesearch.installer"
     compileSdk = 34
 
     defaultConfig {
@@ -22,8 +22,8 @@ android {
         minSdk = 24
         targetSdk = 34
         // Keep in step with app/build.gradle.kts.
-        versionCode = 7
-        versionName = "0.2.1"
+        versionCode = 8
+        versionName = "0.2.2"
     }
 
     sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("bundled"))

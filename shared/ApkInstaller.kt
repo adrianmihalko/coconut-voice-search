@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice.shared
+package io.github.adrianmihalko.coconutvoicesearch.shared
 
 import android.app.PendingIntent
 import android.content.BroadcastReceiver

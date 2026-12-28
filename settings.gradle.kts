@@ -12,5 +12,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "local-voice"
+rootProject.name = "coconut-voice-search"
 include(":app", ":installer")

@@ -43,7 +43,7 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
             echo "keyPassword=$KEY_PASSWORD"
           } > "$RUNNER_TEMP/signing.properties"
-          echo "LOCAL_VOICE_SIGNING=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
+          echo "COCONUT_SIGNING=$RUNNER_TEMP/signing.properties" >> "$GITHUB_ENV"
 
       - name: Build
         run: ./gradlew --no-daemon assembleRelease

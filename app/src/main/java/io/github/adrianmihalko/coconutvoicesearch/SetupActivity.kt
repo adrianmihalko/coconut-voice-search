@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice
+package io.github.adrianmihalko.coconutvoicesearch
 
 import android.Manifest
 import android.app.Activity
@@ -33,7 +33,7 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import dev.homenetwork.localvoice.shared.ApkInstaller
+import io.github.adrianmihalko.coconutvoicesearch.shared.ApkInstaller
 import java.text.Collator
 import java.text.DateFormat
 import java.text.NumberFormat

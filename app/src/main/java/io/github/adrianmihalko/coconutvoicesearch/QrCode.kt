@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice
+package io.github.adrianmihalko.coconutvoicesearch
 
 /**
  * Just enough of a QR encoder for a short address: always version 3 (29 x 29 modules), error

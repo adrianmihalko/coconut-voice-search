@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice
+package io.github.adrianmihalko.coconutvoicesearch
 
 import android.app.Activity
 import android.os.Bundle

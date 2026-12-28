@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice
+package io.github.adrianmihalko.coconutvoicesearch
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -40,7 +40,7 @@ class Listener(
 
     fun start() {
         running = true
-        Thread(::run, "local-voice-listener").start()
+        Thread(::run, "coconut-listener").start()
     }
 
     /** Stop listening and deliver whatever was heard. */
@@ -110,7 +110,7 @@ class Listener(
 
         val detector = SpeechDetector()
         val recording = Recording()
-        // For tuning the detector: adb shell setprop log.tag.LocalVoice DEBUG
+        // For tuning the detector: adb shell setprop log.tag.Coconut DEBUG
         val levels = if (Log.isLoggable(TAG, Log.DEBUG)) StringBuilder() else null
         val started = SystemClock.elapsedRealtime()
         var from = 0
@@ -179,7 +179,7 @@ class Listener(
     }
 
     companion object {
-        private const val TAG = "LocalVoice"
+        private const val TAG = "Coconut"
         private const val BYTES_PER_SECOND = SpeechDetector.BYTES_PER_SECOND
         private const val WINDOW_BYTES = 1024                              // 32 ms
         private const val LEAD_IN_BYTES = BYTES_PER_SECOND / 10 * 7

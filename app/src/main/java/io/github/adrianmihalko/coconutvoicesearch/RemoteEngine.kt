@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice
+package io.github.adrianmihalko.coconutvoicesearch
 
 import android.content.Context
 import org.json.JSONObject
@@ -44,7 +44,7 @@ object RemoteEngine {
      */
     fun transcribe(context: Context, pcm: ByteArray, size: Int): String {
         val key = key(context)
-        val boundary = "local-voice-${UUID.randomUUID()}"
+        val boundary = "coconut-${UUID.randomUUID()}"
         val head = head(boundary, SpeechLanguage.current(context), SpeechLanguage.others(context))
         val tail = "\r\n--$boundary--\r\n".toByteArray()
         val connection = open(ENDPOINT, key)

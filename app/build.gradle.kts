@@ -5,24 +5,24 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// Release signing key lives outside the repo. Point LOCAL_VOICE_SIGNING at a properties file
+// Release signing key lives outside the repo. Point COCONUT_SIGNING at a properties file
 // with storeFile/storePassword/keyAlias/keyPassword; without it, release builds use the debug key.
-val signingProps = (System.getenv("LOCAL_VOICE_SIGNING")
-    ?: "${System.getProperty("user.home")}/dev/local-voice-signing/signing.properties")
+val signingProps = (System.getenv("COCONUT_SIGNING")
+    ?: "${System.getProperty("user.home")}/.config/coconut-voice-search-signing/signing.properties")
     .let(::File)
     .takeIf { it.isFile }
     ?.let { file -> Properties().apply { file.inputStream().use(::load) } }
 
 android {
-    namespace = "dev.homenetwork.localvoice"
+    namespace = "io.github.adrianmihalko.coconutvoicesearch"
     compileSdk = 34
 
     defaultConfig {
         applicationId = "io.github.adrianmihalko.coconutvoicesearch"
         minSdk = 24
         targetSdk = 34
-        versionCode = 7
-        versionName = "0.2.1"
+        versionCode = 8
+        versionName = "0.2.2"
     }
 
     sourceSets["main"].java.srcDir(rootProject.file("shared"))

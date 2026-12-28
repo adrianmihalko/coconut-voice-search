@@ -4,8 +4,6 @@
 
 **Voice search in your language for Android TV / Google TV.** Press the mic button on your remote, say what you want, and the words are typed into the search box on screen. It works in most apps with a text field, searches YouTube in TizenTube, and opens apps by name from the home screen. Speech is recognized **online by [ElevenLabs](https://elevenlabs.io/speech-to-text) Scribe v3**, with your own API key.
 
-> This is an online, multi-language variant of [Local Voice](https://github.com/privatevoice/local-voice). The original recognizes English on the TV itself and sends nothing anywhere.
-
 ![The setup screen: status and settings on the left, the API key with a QR code on the right, and a box to try it at the bottom](docs/setup.png)
 
 *The key and address are examples.*
@@ -141,7 +139,7 @@ Requires JDK 17 and the Android SDK (platform 34).
 ./gradlew assembleRelease        # app: app/build/outputs/apk/release/, installer: installer/build/outputs/apk/
 ```
 
-Release builds are signed with the key described by the file at `$LOCAL_VOICE_SIGNING` (properties: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without one they fall back to the debug key.
+Release builds are signed with the key described by the file at `$COCONUT_SIGNING` (properties: `storeFile`, `storePassword`, `keyAlias`, `keyPassword`); without one they fall back to the debug key.
 
 GitHub builds every change to the code on `main`. When `versionName` in `app/build.gradle.kts` is new, it also publishes a release, which is what the Downloader code installs. Raise `versionCode` along with it, in both `app` and `installer`.
 

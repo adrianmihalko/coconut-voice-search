@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice
+package io.github.adrianmihalko.coconutvoicesearch
 
 import android.content.Context
 import java.io.InputStream
@@ -23,7 +23,7 @@ class KeyServer(
     private var socket: ServerSocket? = null
 
     fun start() {
-        thread(name = "local-voice-key-server") {
+        thread(name = "coconut-key-server") {
             runCatching {
                 val server = runCatching { ServerSocket(PORT) }.getOrElse { ServerSocket(0) } // 0: any free one
                 synchronized(this) {

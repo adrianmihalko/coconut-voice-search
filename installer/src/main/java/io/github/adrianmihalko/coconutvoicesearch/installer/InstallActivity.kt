@@ -1,4 +1,4 @@
-package dev.homenetwork.localvoice.installer
+package io.github.adrianmihalko.coconutvoicesearch.installer
 
 import android.app.Activity
 import android.content.ActivityNotFoundException
@@ -21,7 +21,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import dev.homenetwork.localvoice.shared.ApkInstaller
+import io.github.adrianmihalko.coconutvoicesearch.shared.ApkInstaller
 import kotlin.concurrent.thread
 
 /**
